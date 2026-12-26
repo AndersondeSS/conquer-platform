@@ -1,0 +1,102 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Eye, EyeOff } from 'lucide-react'
+
+export default function LoginPage() {
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setLoading(true)
+    // TODO: Supabase auth
+    setTimeout(() => setLoading(false), 1500)
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[var(--black)] px-4">
+      <div className="w-full max-w-md">
+        {/* Logo */}
+        <div className="text-center mb-10">
+          <h1 className="text-3xl font-bold font-[family-name:var(--font-heading)] tracking-[0.3em]">
+            <span className="text-[var(--gold)]">CON</span>QUER
+          </h1>
+          <p className="text-sm text-[var(--gray-text)] mt-2">
+            Plataforma Fitness by Jorge Hudson
+          </p>
+        </div>
+
+        {/* Card */}
+        <div className="bg-[var(--graphite)] rounded-2xl border border-[var(--gray-dark)] p-8">
+          <h2 className="text-xl font-semibold font-[family-name:var(--font-heading)] mb-6">
+            Entrar na Plataforma
+          </h2>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <Input
+              label="E-mail"
+              type="email"
+              placeholder="seu@email.com"
+              required
+            />
+
+            <div className="relative">
+              <Input
+                label="Senha"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-9 text-[var(--gray-text)] hover:text-white transition-colors"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between text-sm">
+              <label className="flex items-center gap-2 text-[var(--gray-text)]">
+                <input type="checkbox" className="rounded border-[var(--gray-dark)]" />
+                Lembrar-me
+              </label>
+              <Link href="/recuperar-senha" className="text-[var(--gold)] hover:underline">
+                Esqueceu a senha?
+              </Link>
+            </div>
+
+            <Button type="submit" className="w-full rounded-lg" disabled={loading}>
+              {loading ? 'Entrando...' : 'Entrar'}
+            </Button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <p className="text-sm text-[var(--gray-text)]">
+              Ainda não tem conta?{' '}
+              <Link href="/registro" className="text-[var(--gold)] hover:underline">
+                Fale com seu Personal
+              </Link>
+            </p>
+          </div>
+        </div>
+
+        {/* WhatsApp */}
+        <div className="text-center mt-6">
+          <a
+            href="https://wa.me/5592984587740"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"
+          >
+            Precisa de ajuda? Fale no WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  )
+}

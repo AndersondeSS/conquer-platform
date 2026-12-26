@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# preview build artifacts
+preview.html
+build-preview.mjs
+screenshot.mjs
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
