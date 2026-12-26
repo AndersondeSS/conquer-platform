@@ -79,23 +79,15 @@ export default async function HomePage() {
         </div>
       </nav>
 
-      {/* Hero with Jorge's photo */}
-      <section className="relative min-h-screen flex items-center pt-20 overflow-hidden">
-        {/* Background photo */}
+      {/* Hero: texto + foto do Jorge inteira (funciona com foto vertical ou horizontal) */}
+      <section className="relative min-h-screen flex items-center pt-24 pb-16 overflow-hidden">
         <div className="absolute inset-0">
-          <Image
-            src={photos.hero}
-            alt="Jorge Hudson — Personal Trainer CONQUER"
-            fill
-            className="object-cover object-top"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--black)] via-[var(--black)]/80 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--black)] via-transparent to-[var(--black)]/40" />
+          <Image src={photos.hero} alt="" fill sizes="100vw" className="object-cover object-top blur-3xl scale-125 opacity-25" aria-hidden />
+          <div className="absolute inset-0 bg-gradient-to-b from-[var(--black)]/70 via-[var(--black)]/60 to-[var(--black)]" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
-          <div className="max-w-2xl">
+        <div className="relative z-10 max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="order-2 lg:order-1">
             <p className="text-[var(--gold)] text-sm uppercase tracking-[0.4em] mb-4 font-semibold">
               Personal Trainer Jorge Hudson
             </p>
@@ -122,6 +114,20 @@ export default async function HomePage() {
                   <ChevronRight className="w-4 h-4" />
                 </Button>
               </Link>
+            </div>
+          </div>
+
+          <div className="order-1 lg:order-2 flex justify-center lg:justify-end">
+            <div className="relative w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[var(--gold)]/40 shadow-[0_0_80px_rgba(198,164,92,0.15)]">
+              <Image
+                src={photos.hero}
+                alt="Jorge Hudson — Personal Trainer CONQUER"
+                fill
+                sizes="(min-width: 1024px) 448px, 90vw"
+                className="object-cover object-top"
+                priority
+              />
+              <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[var(--black)]/70 to-transparent" />
             </div>
           </div>
         </div>
