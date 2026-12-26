@@ -1,4 +1,4 @@
-import { Settings, Phone, Globe, Video, ExternalLink, Link2 } from 'lucide-react'
+import { Settings, Phone, Globe, Video, ExternalLink, Link2, ImagePlus } from 'lucide-react'
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -11,6 +11,7 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { FotosDoSite } from '@/components/admin/fotos-do-site'
 
 export default function ConfiguracoesPage() {
   return (
@@ -24,6 +25,15 @@ export default function ConfiguracoesPage() {
       </div>
 
       <div className="space-y-6">
+        {/* Fotos do Site */}
+        <Card>
+          <h2 className="text-lg font-semibold mb-2 flex items-center gap-2">
+            <ImagePlus className="w-5 h-5 text-[var(--gold)]" />
+            Fotos do Site
+          </h2>
+          <FotosDoSite />
+        </Card>
+
         {/* Organização */}
         <Card>
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">

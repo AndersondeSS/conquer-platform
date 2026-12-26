@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Eye, EyeOff } from 'lucide-react'
@@ -9,12 +11,27 @@ import { Eye, EyeOff } from 'lucide-react'
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    setError(null)
     setLoading(true)
-    // TODO: Supabase auth
-    setTimeout(() => setLoading(false), 1500)
+    const form = new FormData(e.currentTarget)
+    const supabase = createClient()
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email: String(form.get('email')).trim(),
+      password: String(form.get('password')),
+    })
+    if (authError || !data.user) {
+      setError('E-mail ou senha incorretos.')
+      setLoading(false)
+      return
+    }
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle()
+    router.replace(profile?.role === 'student' ? '/aluno/treinos' : '/admin')
+    router.refresh()
   }
 
   return (
@@ -39,6 +56,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <Input
               label="E-mail"
+              name="email"
               type="email"
               placeholder="seu@email.com"
               required
@@ -47,6 +65,7 @@ export default function LoginPage() {
             <div className="relative">
               <Input
                 label="Senha"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 required
@@ -69,6 +88,8 @@ export default function LoginPage() {
                 Esqueceu a senha?
               </Link>
             </div>
+
+            {error && <p className="text-sm text-red-400">{error}</p>}
 
             <Button type="submit" className="w-full rounded-lg" disabled={loading}>
               {loading ? 'Entrando...' : 'Entrar'}

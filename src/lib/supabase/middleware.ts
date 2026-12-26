@@ -40,10 +40,19 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && isAuthPage) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/admin'
-    return NextResponse.redirect(url)
+  if (user && (isAuthPage || isAdminPage)) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+    const isStudent = profile?.role === 'student'
+    if (isStudent && isAdminPage) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/aluno/treinos'
+      return NextResponse.redirect(url)
+    }
+    if (isAuthPage) {
+      const url = request.nextUrl.clone()
+      url.pathname = isStudent ? '/aluno/treinos' : '/admin'
+      return NextResponse.redirect(url)
+    }
   }
 
   return supabaseResponse

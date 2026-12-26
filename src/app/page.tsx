@@ -2,6 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, Shield, Smartphone, ChevronRight, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { getSitePhotos } from '@/lib/get-site-photos'
+import { PHOTO_SLOTS } from '@/lib/site-photos'
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -46,14 +48,13 @@ const features = [
   },
 ]
 
-const gallery = [
-  { src: '/images/foto-hero.jpg', alt: 'Jorge Hudson — treino na Caverna' },
-  { src: '/images/foto-ironberg.jpg', alt: 'Jorge Hudson — treino em São Paulo' },
-  { src: '/images/foto-suplemento.jpg', alt: 'Jorge Hudson — suplementação' },
-  { src: '/images/foto-pao.jpg', alt: 'Jorge Hudson — nutrição e lifestyle' },
-]
+export default async function HomePage() {
+  const photos = await getSitePhotos()
+  const gallery = (['galeria1', 'galeria2', 'galeria3', 'galeria4'] as const).map((k) => ({
+    src: photos[k],
+    alt: PHOTO_SLOTS.find((s) => s.key === k)!.alt,
+  }))
 
-export default function HomePage() {
   return (
     <div className="min-h-screen bg-[var(--black)]">
       {/* Navbar */}
@@ -83,7 +84,7 @@ export default function HomePage() {
         {/* Background photo */}
         <div className="absolute inset-0">
           <Image
-            src="/images/foto-hero.jpg"
+            src={photos.hero}
             alt="Jorge Hudson — Personal Trainer CONQUER"
             fill
             className="object-cover object-top"
@@ -131,7 +132,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div className="relative aspect-square max-w-md mx-auto lg:mx-0 rounded-2xl overflow-hidden border-2 border-[var(--gold)]/20">
             <Image
-              src="/images/foto-perfil.jpg"
+              src={photos.perfil}
               alt="Jorge Hudson — Personal Trainer"
               fill
               className="object-cover"
