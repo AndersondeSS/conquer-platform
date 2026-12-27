@@ -58,9 +58,9 @@ export function defaultFocus(slot: string): Focus {
 }
 
 /** Vídeo de fundo escolhido pelo administrador (site = página inicial pública; system = login e telas iniciais do sistema) */
-export type ScreenVideo = { enabled: boolean; path: string; url: string; overlay: number }
+export type ScreenVideo = { enabled: boolean; path: string; url: string; overlay: number; fit: 'contain' | 'cover'; pos: number; side: 'left' | 'center' | 'right' }
 export type HeroVideo = { site: ScreenVideo; system: ScreenVideo }
-export const DEFAULT_SCREEN_VIDEO: ScreenVideo = { enabled: false, path: '', url: '', overlay: 55 }
+export const DEFAULT_SCREEN_VIDEO: ScreenVideo = { enabled: false, path: '', url: '', overlay: 55, fit: 'contain', pos: 20, side: 'center' }
 export const DEFAULT_HERO_VIDEO: HeroVideo = { site: DEFAULT_SCREEN_VIDEO, system: DEFAULT_SCREEN_VIDEO }
 
 export function mergeHeroVideo(v: Partial<HeroVideo> | null | undefined): HeroVideo {

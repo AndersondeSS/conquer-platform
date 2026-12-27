@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Globe, Link2, Palette, Video, LayoutTemplate, Save, Film } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { BackgroundVideo } from '@/components/shared/background-video'
 import { Field, Notice, inputCls } from '@/components/ui/form'
 import { useSupabase } from '@/lib/use-session'
 import { salvarConfig } from '@/app/admin/configuracoes/actions'
@@ -189,12 +190,20 @@ function VideoSlot({ title, hint, v, setV }: { title: string; hint: string; v: S
         <Field label="ou link (YouTube, Vimeo ou MP4 direto)"><input value={v.url} onChange={(e) => setV({ ...v, url: e.target.value, path: v.path && e.target.value ? '' : v.path })} placeholder="https://youtube.com/watch?v=..." className={inputCls} /></Field>
       </div>
       <Field label={`Escurecer o vídeo (${v.overlay}%) — melhora a leitura dos textos`}><input type="range" min={0} max={90} value={v.overlay} onChange={(e) => setV({ ...v, overlay: Number(e.target.value) })} className="w-full accent-[var(--gold)]" /></Field>
+      <div className="grid md:grid-cols-2 gap-4">
+        <Field label="Enquadramento" hint="Inteiro: mostra o vídeo todo, sem cortar ninguém (recomendado para vídeo vertical). Preencher: ocupa a tela toda e corta as bordas.">
+          <select value={v.fit} onChange={(e) => setV({ ...v, fit: e.target.value as ScreenVideo['fit'] })} className={inputCls}><option value="contain">Inteiro (sem cortar)</option><option value="cover">Preencher a tela (corta)</option></select>
+        </Field>
+        {v.fit === 'cover'
+          ? <Field label={`Altura do corte (${v.pos}%)`} hint="Arraste para mostrar mais o topo (cabeça) ou a base do vídeo."><input type="range" min={0} max={100} value={v.pos} onChange={(e) => setV({ ...v, pos: Number(e.target.value) })} className="w-full accent-[var(--gold)]" /></Field>
+          : <Field label="Posição na tela" hint="Onde o vídeo inteiro fica. No login, esquerda ou direita evita que o cartão cubra a pessoa."><select value={v.side} onChange={(e) => setV({ ...v, side: e.target.value as ScreenVideo['side'] })} className={inputCls}><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select></Field>}
+      </div>
       {up && <p className="text-xs text-[var(--gold)]">Enviando vídeo...</p>}
       {err && <Notice type="erro">{err}</Notice>}
       {src && (
         <div className="space-y-2">
-          <div className="relative h-40 rounded-xl overflow-hidden bg-black">
-            {src.kind === 'file' ? <video key={src.src} src={src.src} muted loop autoPlay playsInline className="w-full h-full object-cover" style={{ opacity: 1 - v.overlay / 100 * 0.9 }} /> : <p className="p-4 text-xs text-[var(--gray-text)]">Vídeo por link: a prévia aparece no site depois de salvar.</p>}
+          <div className="relative h-56 rounded-xl overflow-hidden bg-black">
+            {src.kind === 'file' ? <BackgroundVideo v={{ ...v, enabled: true }} /> : <p className="p-4 text-xs text-[var(--gray-text)]">Vídeo por link: a prévia aparece no site depois de salvar.</p>}
           </div>
           <button type="button" onClick={remover} className="text-xs text-red-400 hover:underline">Remover vídeo</button>
         </div>
