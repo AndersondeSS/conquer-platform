@@ -24,7 +24,7 @@ function BodyImage({ sex, kind, onMissing }: { sex: Sex; kind: Kind; onMissing: 
     className="absolute inset-0 h-full w-full select-none object-cover" draggable={false} decoding="async" />
 }
 
-function Panel({ sex, kind, m, prev, delta, flip, onFlip, onMissing }: { sex: Sex; kind: Kind; m: SegMap; prev: SegMap | null; delta: boolean; flip: Set<string>; onFlip: (k: string) => void; onMissing: (v: boolean) => void }) {
+function Panel({ sex, kind, m, prev, delta, flip, onFlip, onMissing, large }: { large?: boolean; sex: Sex; kind: Kind; m: SegMap; prev: SegMap | null; delta: boolean; flip: Set<string>; onFlip: (k: string) => void; onMissing: (v: boolean) => void }) {
   const tot = segTotal(m)
   const st = SEG_ORDER.map((s) => m[s].status)
   const up = st.filter((x) => x === 'acima').length, down = st.filter((x) => x === 'abaixo').length
@@ -34,8 +34,8 @@ function Panel({ sex, kind, m, prev, delta, flip, onFlip, onMissing }: { sex: Se
       <header className="px-4 pt-3 text-center">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-200">{TITLE[kind]}</h3>
       </header>
-      <div className="grid min-w-0 flex-1 grid-cols-1 items-center gap-4 p-3 md:grid-cols-[minmax(220px,1.15fr)_minmax(230px,1fr)]">
-        <div className="relative mx-auto aspect-[3/4] w-full min-w-0 max-w-[420px] overflow-hidden rounded-lg">
+      <div className={`grid min-w-0 flex-1 grid-cols-1 items-center gap-4 p-3 ${large ? 'sm:grid-cols-[minmax(0,1.7fr)_minmax(250px,1fr)] sm:gap-6 sm:p-4' : 'md:grid-cols-[minmax(220px,1.15fr)_minmax(230px,1fr)]'}`}>
+        <div className={`relative mx-auto aspect-[3/4] w-full min-w-0 ${large ? 'max-w-[620px]' : 'max-w-[420px]'} overflow-hidden rounded-lg`}>
           <BodyImage sex={sex} kind={kind} onMissing={onMissing} />
         </div>
         <ul className="min-w-0 space-y-2">
@@ -119,8 +119,8 @@ export function SegmentComparisonStatic({ a, previous, studentGender, reportUrl,
         {(['lean', 'fat'] as Kind[]).map((k) => <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${tab === k ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)] hover:text-white'}`}>{TITLE[k]}</button>)}
       </div>}
 
-      <div className={`grid items-stretch gap-3 ${layout === 'side' ? 'grid-cols-1 xl:grid-cols-2' : 'mx-auto max-w-3xl grid-cols-1'}`}>
-        {kinds.map((k) => <Panel key={`${sex}-${k}`} sex={sex} kind={k} m={data[k]} prev={prevData[k]} delta={delta} flip={flip} onFlip={onFlip} onMissing={setMissing} />)}
+      <div className={`grid items-stretch gap-3 ${layout === 'side' ? 'grid-cols-1 xl:grid-cols-2' : 'mx-auto w-full max-w-6xl grid-cols-1'}`}>
+        {kinds.map((k) => <Panel key={`${sex}-${k}`} sex={sex} kind={k} m={data[k]} prev={prevData[k]} delta={delta} flip={flip} onFlip={onFlip} onMissing={setMissing} large={layout === 'single'} />)}
       </div>
       {missing && <p className="text-xs text-[var(--gray-text)]">Aviso: imagem não encontrada em public/models/textures ({sex}-lean / {sex}-fat, .png, .webp ou .jpg).</p>}
 
