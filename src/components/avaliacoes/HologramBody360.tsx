@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Seg } from '@/lib/inbody'
 import { fmt } from '@/lib/inbody'
 import { BAD_COLOR, GOOD_COLOR, Kind, NEUTRAL_COLOR, SEG_LABEL, SEG_ORDER, STATUS_COLOR, STATUS_LABEL, Sex, SegMap, colorFor, deltaGood, deltaOf, segTotal } from '@/lib/segment-mapper'
-import { loadBodyTextures, resolveBodyTexture } from '@/lib/body-texture-resolver'
+import { loadSegmentTexture, segmentAssetUrl } from '@/lib/segment-assets'
 import { createBody, BodyHandle } from './body-model'
 import { createTexturedBody } from './textured-body'
 
@@ -18,6 +18,7 @@ const HOME = new THREE.Vector3(0, 1.0, 4.0), TARGET = new THREE.Vector3(0, 0.9, 
 
 export type Cmd = { n: number; kind: 'reset' | 'front' | 'back' }
 
+/** Renderiza os painéis (imagem em plano volumétrico + callouts) */
 export function HologramBody360({ sex, kinds, data, prevData, delta, flip, onFlip, spin, sync, grid, cmd, onMissing }: {
   sex: Sex; kinds: Kind[]; data: Record<Kind, SegMap>; prevData: Record<Kind, SegMap | null>
   delta: boolean; flip: Set<string>; onFlip: (k: string) => void
@@ -62,7 +63,7 @@ export function HologramBody360({ sex, kinds, data, prevData, delta, flip, onFli
       let handleFor: (k: Kind) => BodyHandle
       try {
         // uma textura por painel (cada corpo é descartado em separado)
-        const texs = await Promise.all(live.current.kinds.map(() => loadBodyTextures(sex)))
+        const texs = await Promise.all(live.current.kinds.map((k) => loadSegmentTexture(sex, k)))
         handleFor = (k) => createTexturedBody(sex, texs[live.current.kinds.indexOf(k)], NEUTRAL_COLOR)
         missingRef.current(false)
       } catch {
@@ -142,7 +143,7 @@ export function HologramBody360({ sex, kinds, data, prevData, delta, flip, onFli
                 <p className="text-xs text-cyan-100/70">{tot != null ? `Total ${fmt(tot, 1)} kg` : ''}</p>
               </div>
               <div ref={(el) => { panelEls.current[k] = el }} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
-              {gl === false && <img src={resolveBodyTexture(sex)} alt="" className="absolute inset-x-0 top-12 bottom-4 mx-auto h-[calc(100%-4rem)] object-contain mix-blend-screen opacity-90" />}
+              {gl === false && <img src={segmentAssetUrl(sex, k)} alt="" className="absolute inset-x-0 top-12 bottom-4 mx-auto h-[calc(100%-4rem)] object-contain mix-blend-screen opacity-90" />}
               <svg className="absolute inset-0 h-full w-full pointer-events-none z-[5]" aria-hidden>
                 {SEG_ORDER.map((s) => <line key={s} ref={(el) => { lineEls.current[`${k}-${s}`] = el }} stroke={colorFor(m[s].status)} strokeOpacity="0.7" strokeWidth="1.2" strokeDasharray="3 3" />)}
               </svg>
