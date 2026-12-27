@@ -7,12 +7,20 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Eye, EyeOff } from 'lucide-react'
+import { waLink } from '@/lib/site-config'
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const [wa, setWa] = useState('https://wa.me/5592984587740')
+  useEffect(() => {
+    createClient().from('site_settings').select('value').eq('key', 'contact').maybeSingle().then(({ data }) => {
+      const w = (data?.value as { whatsapp?: string } | undefined)?.whatsapp
+      if (w) setWa(waLink(w))
+    })
+  }, [])
   useEffect(() => {
     if (new URLSearchParams(location.search).get('erro') === 'bloqueado') { setError('Seu acesso está bloqueado. Fale com o seu personal.'); createClient().auth.signOut() }
   }, [])
@@ -118,7 +126,7 @@ export default function LoginPage() {
         {/* WhatsApp */}
         <div className="text-center mt-6">
           <a
-            href="https://wa.me/5592984587740"
+            href={wa}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"

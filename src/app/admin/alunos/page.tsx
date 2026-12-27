@@ -8,11 +8,12 @@ import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { useSession } from '@/lib/use-session'
 import { dateBR } from '@/lib/format'
+import { Avatar, AvatarUpload } from '@/components/shared/avatar'
 import { AccessModal, api, type Credentials } from '@/components/admin/access-modal'
 
 type Plan = { id: string; name: string }
 type Student = {
-  id: string; full_name: string | null; email: string | null; phone: string | null; goal: string | null
+  id: string; full_name: string | null; email: string | null; phone: string | null; goal: string | null; avatar_path: string | null
   status: string; plan_id: string | null; profile_id: string | null; date_of_birth: string | null; notes: string | null; enrollment_date: string | null
   plans: { name: string } | null
 }
@@ -45,7 +46,7 @@ export default function AlunosPage() {
 
   const load = useCallback(async () => {
     const [s, p] = await Promise.all([
-      supabase.from('students').select('id, full_name, email, phone, goal, status, plan_id, profile_id, date_of_birth, notes, enrollment_date, plans(name)').order('created_at', { ascending: false }),
+      supabase.from('students').select('id, full_name, email, phone, goal, avatar_path, status, plan_id, profile_id, date_of_birth, notes, enrollment_date, plans(name)').order('created_at', { ascending: false }),
       supabase.from('plans').select('id, name').eq('is_active', true).order('name'),
     ])
     setRows((s.data as unknown as Student[]) ?? [])
@@ -146,7 +147,7 @@ export default function AlunosPage() {
                 {list.map((r) => (
                   <tr key={r.id} className="border-b border-[var(--gray-dark)] last:border-0 hover:bg-white/[0.02]">
                     <td className="px-5 py-4">
-                      <div className="font-medium">{r.full_name}</div>
+                      <div className="flex items-center gap-3"><Avatar path={r.avatar_path} name={r.full_name} size={36} /><div className="font-medium">{r.full_name}</div></div>
                       <div className="text-xs text-[var(--gray-text)]">{r.email || r.phone || '—'}{r.profile_id && <span className="ml-2 text-green-400">· com acesso</span>}</div>
                     </td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{r.goal || '—'}</td>
@@ -171,6 +172,7 @@ export default function AlunosPage() {
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Editar aluno' : 'Novo aluno'}>
         <form onSubmit={save} className="space-y-4">
+          {editing && (() => { const st = rows.find((x) => x.id === editing); return st ? <AvatarUpload studentId={st.id} path={st.avatar_path} name={st.full_name} onChange={() => load()} /> : null })()}
           <Field label="Nome completo *"><input value={form.full_name} onChange={set('full_name')} className={inputCls} /></Field>
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label="E-mail" hint="Quando o aluno se cadastrar com este e-mail, o acesso dele é vinculado automaticamente."><input type="email" value={form.email} onChange={set('email')} className={inputCls} /></Field>

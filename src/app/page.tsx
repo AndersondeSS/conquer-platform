@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, Shield, Smartphone, ChevronRight, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getSitePhotos } from '@/lib/get-site-photos'
+import { getSiteSettings } from '@/lib/get-site-settings'
+import { waLink, igUrl, handle, focusStyle } from '@/lib/site-config'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -50,8 +52,12 @@ const features = [
 
 export default async function HomePage() {
   const photos = await getSitePhotos()
+  const { contact, features: flags, focus } = await getSiteSettings()
+  const WA = waLink(contact.whatsapp)
+  const IG = igUrl(contact.instagram)
   const gallery = (['galeria1', 'galeria2', 'galeria3', 'galeria4'] as const).map((k) => ({
     src: photos[k],
+    key: k,
     alt: PHOTO_SLOTS.find((s) => s.key === k)!.alt,
   }))
 
@@ -65,7 +71,7 @@ export default async function HomePage() {
           </h1>
           <div className="flex items-center gap-4">
             <a
-              href="https://www.instagram.com/j0rgehudson/"
+              href={IG}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"
@@ -102,7 +108,7 @@ export default async function HomePage() {
               para você conquistar seus objetivos. Manaus, Amazonas.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <a href="https://wa.me/5592984587740" target="_blank" rel="noopener noreferrer">
+              <a href={WA} target="_blank" rel="noopener noreferrer">
                 <Button size="lg" className="rounded-lg gap-2 w-full sm:w-auto">
                   <MessageCircle className="w-5 h-5" />
                   Agende sua Avaliação
@@ -124,7 +130,8 @@ export default async function HomePage() {
                 alt="Jorge Hudson — Personal Trainer CONQUER"
                 fill
                 sizes="(min-width: 1024px) 448px, 90vw"
-                className="object-cover object-top"
+                className="object-cover"
+                style={focusStyle(focus.hero ?? { x: 50, y: 15, zoom: 1 })}
                 priority
               />
               <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[var(--black)]/70 to-transparent" />
@@ -142,6 +149,7 @@ export default async function HomePage() {
               alt="Jorge Hudson — Personal Trainer"
               fill
               className="object-cover"
+              style={focusStyle(focus.perfil ?? { x: 50, y: 30, zoom: 1 })}
             />
           </div>
           <div>
@@ -164,20 +172,20 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="mt-8 flex flex-wrap gap-4">
-              <a href="https://wa.me/5592984587740" target="_blank" rel="noopener noreferrer">
+              <a href={WA} target="_blank" rel="noopener noreferrer">
                 <Button className="rounded-lg gap-2">
                   <MessageCircle className="w-4 h-4" />
                   Fale Comigo
                 </Button>
               </a>
               <a
-                href="https://www.instagram.com/j0rgehudson/"
+                href={IG}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <Button variant="secondary" className="rounded-lg gap-2">
                   <InstagramIcon className="w-4 h-4" />
-                  @j0rgehudson
+                  @{handle(contact.instagram)}
                 </Button>
               </a>
             </div>
@@ -185,6 +193,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {flags.gallery && (<>
       {/* Galeria */}
       <section className="py-24 px-6 bg-[var(--graphite)]/30">
         <div className="max-w-7xl mx-auto">
@@ -204,7 +213,8 @@ export default async function HomePage() {
                   src={img.src}
                   alt={img.alt}
                   fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="object-cover"
+                  style={focusStyle(focus[img.key] ?? { x: 50, y: 25, zoom: 1 })}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               </div>
@@ -212,6 +222,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      </>)}
 
       {/* Features */}
       <section className="py-24 px-6">
@@ -249,7 +260,7 @@ export default async function HomePage() {
             Agende uma avaliação gratuita e descubra como a metodologia CONQUER pode
             transformar seus resultados.
           </p>
-          <a href="https://wa.me/5592984587740" target="_blank" rel="noopener noreferrer">
+          <a href={WA} target="_blank" rel="noopener noreferrer">
             <Button size="lg" className="rounded-lg gap-2">
               <MessageCircle className="w-5 h-5" />
               Falar com Jorge Hudson
@@ -257,6 +268,12 @@ export default async function HomePage() {
           </a>
         </div>
       </section>
+
+      {flags.whatsapp_float && (
+        <a href={WA} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-lg hover:scale-105 transition-transform">
+          <MessageCircle className="w-7 h-7" />
+        </a>
+      )}
 
       {/* Footer */}
       <footer className="border-t border-[var(--gray-dark)] py-8 px-6">
@@ -271,7 +288,7 @@ export default async function HomePage() {
           </div>
           <div className="flex items-center gap-4">
             <a
-              href="https://www.instagram.com/j0rgehudson/"
+              href={IG}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"
@@ -279,7 +296,7 @@ export default async function HomePage() {
               <InstagramIcon className="w-5 h-5" />
             </a>
             <a
-              href="https://wa.me/5592984587740"
+              href={WA}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"

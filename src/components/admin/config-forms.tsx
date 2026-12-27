@@ -1,0 +1,142 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Globe, Link2, Palette, Video, LayoutTemplate, Save } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { Field, Notice, inputCls } from '@/components/ui/form'
+import { useSupabase } from '@/lib/use-session'
+import { salvarConfig } from '@/app/admin/configuracoes/actions'
+import { DEFAULT_CONTACT, DEFAULT_FEATURES, DEFAULT_MENTORIA, DEFAULT_THEME, THEME_PRESETS, handle, waLink, waPretty, type Contact, type Features, type Mentoria, type Theme } from '@/lib/site-config'
+
+type Msg = { t: 'ok' | 'erro'; s: string } | null
+
+function useBlock<T extends Record<string, unknown>>(key: string, def: T) {
+  const supabase = useSupabase()
+  const [v, setV] = useState<T>(def)
+  useEffect(() => { supabase.from('site_settings').select('value').eq('key', key).maybeSingle().then(({ data }) => { if (data?.value) setV({ ...def, ...(data.value as Partial<T>) }) }) }, [supabase, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return [v, setV] as const
+}
+
+function SaveBar({ onSave, msg, busy }: { onSave: () => void; msg: Msg; busy: boolean }) {
+  return (
+    <div className="mt-5 flex items-center gap-3 flex-wrap">
+      <button type="button" disabled={busy} onClick={onSave} className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[var(--gold)] text-black text-sm font-semibold uppercase tracking-wider disabled:opacity-50"><Save className="w-4 h-4" />{busy ? 'Salvando...' : 'Salvar'}</button>
+      {msg && <Notice type={msg.t}>{msg.s}</Notice>}
+    </div>
+  )
+}
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4 p-3 bg-[var(--graphite)] rounded-lg border border-[var(--gray-dark)]">
+      <div><p className="text-sm font-medium">{label}</p><p className="text-xs text-[var(--gray-text)]">{hint}</p></div>
+      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="sr-only peer" />
+        <div className="w-11 h-6 bg-[var(--gray-dark)] rounded-full peer peer-checked:bg-[var(--gold)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
+      </label>
+    </div>
+  )
+}
+
+async function save(key: 'contact' | 'theme' | 'features' | 'mentoria', value: Record<string, unknown>, setMsg: (m: Msg) => void, setBusy: (b: boolean) => void, ok: string) {
+  setBusy(true); setMsg(null)
+  const r = await salvarConfig(key, value)
+  setBusy(false)
+  setMsg(r.ok ? { t: 'ok', s: ok } : { t: 'erro', s: r.error })
+}
+
+export function ContactForm() {
+  const [c, setC] = useBlock<Contact>('contact', DEFAULT_CONTACT)
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof Contact) => (e: React.ChangeEvent<HTMLInputElement>) => setC((p) => ({ ...p, [k]: e.target.value }))
+  const wa = waLink(c.whatsapp)
+  return (
+    <>
+      <Card>
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><Globe className="w-5 h-5 text-[var(--gold)]" /> Organização</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Nome da organização"><input value={c.org_name} onChange={set('org_name')} className={inputCls} /></Field>
+          <Field label="Fuso horário"><input value="America/Manaus (UTC-4)" readOnly className={inputCls} /></Field>
+          <Field label="E-mail de contato"><input type="email" value={c.email} onChange={set('email')} placeholder="email@exemplo.com" className={inputCls} /></Field>
+          <Field label="Endereço / local de atendimento"><input value={c.address} onChange={set('address')} placeholder="Cidade, bairro ou academia" className={inputCls} /></Field>
+        </div>
+      </Card>
+      <Card>
+        <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Link2 className="w-5 h-5 text-[var(--gold)]" /> Redes Sociais e Contato</h2>
+        <p className="text-xs text-[var(--gray-text)] mb-4">Estes dados aparecem no site institucional, na tela de login e nos botões de contato.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="WhatsApp" hint={wa !== '#' ? `Pré-visualização: ${waPretty(c.whatsapp)} → ${wa.replace('https://', '')}` : 'Informe com DDD, ex.: (92) 98458-7740'}><input value={c.whatsapp} onChange={set('whatsapp')} placeholder="(92) 99999-9999" className={inputCls} /></Field>
+          <Field label="Instagram" hint={c.instagram ? `instagram.com/${handle(c.instagram)}` : undefined}><input value={c.instagram} onChange={set('instagram')} placeholder="@seuusuario" className={inputCls} /></Field>
+          <Field label="YouTube (opcional)"><input value={c.youtube} onChange={set('youtube')} placeholder="youtube.com/@seucanal" className={inputCls} /></Field>
+          <Field label="TikTok (opcional)"><input value={c.tiktok} onChange={set('tiktok')} placeholder="@seuusuario" className={inputCls} /></Field>
+        </div>
+        <SaveBar busy={busy} msg={msg} onSave={() => save('contact', { ...c, whatsapp: c.whatsapp.replace(/\D/g, ''), instagram: handle(c.instagram) }, setMsg, setBusy, 'Dados salvos! O site já usa o novo contato.')} />
+      </Card>
+    </>
+  )
+}
+
+export function ThemeForm() {
+  const [t, setT] = useBlock<Theme>('theme', DEFAULT_THEME)
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState(false)
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Palette className="w-5 h-5 text-[var(--gold)]" /> Visual do Sistema</h2>
+      <p className="text-xs text-[var(--gray-text)] mb-4">Cor de destaque usada nos botões, títulos e ícones do site, do painel e do portal do aluno.</p>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        {THEME_PRESETS.map((p) => (
+          <button key={p.name} type="button" onClick={() => setT({ accent: p.accent, accent_light: p.accent_light })}
+            className={`flex items-center gap-3 p-3 rounded-lg border text-left text-sm ${t.accent.toLowerCase() === p.accent.toLowerCase() ? 'border-[var(--gold)]' : 'border-[var(--gray-dark)]'}`}>
+            <span className="w-8 h-8 rounded-full shrink-0" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent_light})` }} />{p.name}
+          </button>))}
+      </div>
+      <div className="flex items-center gap-4 mt-4 flex-wrap">
+        <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Cor principal <input type="color" value={t.accent} onChange={(e) => setT((p) => ({ ...p, accent: e.target.value }))} className="w-10 h-10 bg-transparent border-0" /></label>
+        <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Cor clara <input type="color" value={t.accent_light} onChange={(e) => setT((p) => ({ ...p, accent_light: e.target.value }))} className="w-10 h-10 bg-transparent border-0" /></label>
+        <span className="px-4 py-2 rounded-lg text-sm font-semibold text-black" style={{ background: t.accent }}>Exemplo de botão</span>
+      </div>
+      <SaveBar busy={busy} msg={msg} onSave={() => save('theme', { ...t }, setMsg, setBusy, 'Visual salvo! Atualize a página para ver em todo o sistema.')} />
+    </Card>
+  )
+}
+
+export function FeaturesForm() {
+  const [f, setF] = useBlock<Features>('features', DEFAULT_FEATURES)
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState(false)
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><LayoutTemplate className="w-5 h-5 text-[var(--gold)]" /> Site Institucional</h2>
+      <div className="space-y-3">
+        <Toggle label="Exibir galeria de fotos" hint="Mostra a galeria com fotos do profissional no site" checked={f.gallery} onChange={(v) => setF((p) => ({ ...p, gallery: v }))} />
+        <Toggle label="Botão de WhatsApp flutuante" hint="Botão fixo no canto inferior direito do site" checked={f.whatsapp_float} onChange={(v) => setF((p) => ({ ...p, whatsapp_float: v }))} />
+      </div>
+      <SaveBar busy={busy} msg={msg} onSave={() => save('features', { ...f }, setMsg, setBusy, 'Salvo! O site já reflete a mudança.')} />
+    </Card>
+  )
+}
+
+export function MentoriaForm() {
+  const [m, setM] = useBlock<Mentoria>('mentoria', DEFAULT_MENTORIA)
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof Mentoria) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setM((p) => ({ ...p, [k]: e.target.value }))
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Video className="w-5 h-5 text-[var(--gold)]" /> Mentoria Online</h2>
+      <p className="text-xs text-[var(--gray-text)] mb-4">Dados padrão para atendimentos por videochamada.</p>
+      <div className="space-y-4">
+        <Toggle label="Habilitar mentoria online" hint="Permite atendimentos por videochamada" checked={m.enabled} onChange={(v) => setM((p) => ({ ...p, enabled: v }))} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Plataforma"><select value={m.platform} onChange={set('platform')} className={inputCls}><option value="google-meet">Google Meet</option><option value="zoom">Zoom</option><option value="whatsapp-video">WhatsApp Vídeo</option><option value="custom">Link personalizado</option></select></Field>
+          <Field label="Link da sala / ID da reunião"><input value={m.link} onChange={set('link')} placeholder="meet.google.com/xxx-xxxx-xxx" className={inputCls} /></Field>
+          <Field label="Duração padrão"><select value={m.duration} onChange={set('duration')} className={inputCls}>{['30', '45', '60', '90'].map((d) => <option key={d} value={d}>{d} minutos</option>)}</select></Field>
+          <Field label="Valor da sessão avulsa"><input value={m.price} onChange={set('price')} placeholder="R$ 150,00" className={inputCls} /></Field>
+        </div>
+      </div>
+      <SaveBar busy={busy} msg={msg} onSave={() => save('mentoria', { ...m }, setMsg, setBusy, 'Mentoria salva.')} />
+    </Card>
+  )
+}

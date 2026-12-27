@@ -32,3 +32,23 @@ export async function salvarFoto(slot: PhotoSlotKey, url: string | null) {
   updateTag('site-photos')
   return { ok: true as const }
 }
+
+const CONFIG_KEYS = ['contact', 'theme', 'features', 'mentoria', 'photo_focus'] as const
+const HEX = /^#[0-9a-fA-F]{6}$/
+
+/** Salva um bloco de configuração do site (somente proprietário/administrador) */
+export async function salvarConfig(key: (typeof CONFIG_KEYS)[number], value: Record<string, unknown>) {
+  if (!CONFIG_KEYS.includes(key)) return { ok: false as const, error: 'Configuração inválida.' }
+  if (key === 'theme') {
+    if (!HEX.test(String(value.accent)) || !HEX.test(String(value.accent_light))) return { ok: false as const, error: 'Cor inválida.' }
+  }
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false as const, error: 'Faça login novamente.' }
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+  if (!profile || !['owner', 'admin'].includes(profile.role)) return { ok: false as const, error: 'Apenas administradores podem alterar as configurações.' }
+  const { error } = await supabase.from('site_settings').upsert({ key, value, updated_at: new Date().toISOString() })
+  if (error) return { ok: false as const, error: error.message }
+  updateTag('site-settings')
+  return { ok: true as const }
+}
