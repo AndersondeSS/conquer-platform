@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, Users, Pencil, Trash2, MessageCircle, KeyRound } from 'lucide-react'
+import { Plus, Search, Users, Pencil, Trash2, MessageCircle, KeyRound, Smartphone } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
@@ -9,7 +9,7 @@ import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form
 import { useSession } from '@/lib/use-session'
 import { dateBR } from '@/lib/format'
 import { Avatar, AvatarUpload, enviarAvatar } from '@/components/shared/avatar'
-import { AccessModal, api, type Credentials } from '@/components/admin/access-modal'
+import { AccessModal, api, appInviteText, type Credentials } from '@/components/admin/access-modal'
 
 type Plan = { id: string; name: string }
 type Student = {
@@ -164,6 +164,7 @@ export default function AlunosPage() {
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
                         {r.phone && <a title="WhatsApp" target="_blank" rel="noreferrer" href={`https://wa.me/55${r.phone.replace(/\D/g, '').replace(/^55/, '')}`} className="p-2 text-[var(--gray-text)] hover:text-green-400"><MessageCircle className="w-4 h-4" /></a>}
+                        {r.phone && <a title="Enviar link para instalar o app (WhatsApp)" target="_blank" rel="noreferrer" href={`https://wa.me/55${r.phone.replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent(appInviteText(r.full_name ?? 'aluno'))}`} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Smartphone className="w-4 h-4" /></a>}
                         <button title={r.profile_id ? 'Gerar nova senha' : 'Criar acesso (login)'} disabled={busyId === r.id} onClick={() => (r.profile_id ? novaSenha(r) : criarAcesso(r))} className={`p-2 hover:text-[var(--gold)] disabled:opacity-40 ${r.profile_id ? 'text-green-400' : 'text-[var(--gray-text)]'}`}><KeyRound className="w-4 h-4" /></button>
                         <button title="Editar" onClick={() => openEdit(r)} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Pencil className="w-4 h-4" /></button>
                         <button title="Excluir" onClick={() => remove(r)} className="p-2 text-[var(--gray-text)] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>

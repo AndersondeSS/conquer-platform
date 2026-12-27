@@ -9,6 +9,9 @@ export type Credentials = { name: string; email: string; password: string; phone
 
 export const SITE = 'https://conquer-platform.vercel.app'
 
+/** Mensagem de convite para instalar o app (sem senha). */
+export const appInviteText = (name: string) => `Olá, ${name.split(' ')[0]}! Instale o app CONQUER FIT no seu celular para ver seus treinos e receber avisos:\n\n${SITE}/instalar\n\nAbra o link, siga os passos na tela e entre com o seu e-mail e senha.`
+
 export async function api(path: string, body: unknown) {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   const j = await r.json().catch(() => ({}))
@@ -18,7 +21,7 @@ export async function api(path: string, body: unknown) {
 export function AccessModal({ c, onClose }: { c: Credentials | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   if (!c) return null
-  const text = `Olá, ${c.name.split(' ')[0]}! Seu acesso ao sistema CONQUER FIT foi criado.\n\nEndereço: ${SITE}/login\nE-mail: ${c.email}\nSenha temporária: ${c.password}\n\nAo entrar, troque a senha em "Meu Perfil".`
+  const text = `Olá, ${c.name.split(' ')[0]}! Seu acesso ao sistema CONQUER FIT foi criado.\n\nEndereço: ${SITE}/login\nE-mail: ${c.email}\nSenha temporária: ${c.password}\n\nAo entrar, troque a senha em "Meu Perfil".\n\nPara instalar como aplicativo no celular: ${SITE}/instalar`
   const wa = c.phone ? `https://wa.me/55${c.phone.replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent(text)}` : null
   return (
     <Modal open onClose={onClose} title={c.title ?? 'Acesso criado'}>
