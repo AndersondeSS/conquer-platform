@@ -13,7 +13,6 @@ import {
   Library,
   Calendar,
   DollarSign,
-  BookOpen,
   UserCog,
   Settings,
   LogOut,
@@ -31,7 +30,6 @@ const navItems = [
   { href: '/admin/exercicios', label: 'Exercícios', icon: Library },
   { href: '/admin/agenda', label: 'Agenda', icon: Calendar },
   { href: '/admin/financeiro', label: 'Financeiro', icon: DollarSign },
-  { href: '/admin/wiki', label: 'Wiki', icon: BookOpen },
   { href: '/admin/equipe', label: 'Usuários', icon: UserCog },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ]
