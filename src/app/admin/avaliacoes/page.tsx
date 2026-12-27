@@ -114,6 +114,8 @@ export default function AvaliacoesPage() {
       </select>
 
       {sel && (<div className="space-y-6">
+        <SegmentoAluno rows={rows} gender={students.find((x) => x.id === sel)?.gender} supabase={supabase} studentId={sel}
+          onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />
         <MetricChart rows={rows} />
         <CompareTable key={rows.length + sel} rows={rows} />
         <Card className="!p-0 overflow-hidden">
@@ -166,5 +168,29 @@ export default function AvaliacoesPage() {
           <InBodyReport a={view} /></div>}
       </Modal>
     </div>
+  )
+}
+
+/** Análise segmentar 3D direto na tela (escolhe a avaliação; usa a anterior para a variação) */
+function SegmentoAluno({ rows, gender, supabase, studentId, onSaveSex }: { rows: Assessment[]; gender?: string | null; supabase: ReturnType<typeof useSession>['supabase']; studentId: string; onSaveSex: (s: 'female' | 'male') => Promise<void> }) {
+  const withSeg = useMemo(() => [...rows].filter((r) => r.inbody?.seg_lean || r.inbody?.seg_fat).reverse(), [rows])
+  const [id, setId] = useState('')
+  const [img, setImg] = useState<string | null>(null)
+  const cur = withSeg.find((r) => r.id === id) ?? withSeg[0]
+  useEffect(() => { setId('') }, [studentId])
+  useEffect(() => {
+    setImg(null)
+    if (cur?.report_path) supabase.storage.from('assessment-reports').createSignedUrl(cur.report_path, 600).then(({ data }) => setImg(data?.signedUrl ?? null))
+  }, [cur, supabase])
+  if (!cur) return null
+  const prev = withSeg.find((r) => r.assessment_date < cur.assessment_date) ?? null
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 className="font-semibold">Análise segmentar</h2>
+        <select value={cur.id} onChange={(e) => setId(e.target.value)} className={inputCls + ' sm:w-48 !py-2'}>{withSeg.map((r) => <option key={r.id} value={r.id}>{dateBR(r.assessment_date)}</option>)}</select>
+      </div>
+      <SegmentComparison3D a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} />
+    </Card>
   )
 }
