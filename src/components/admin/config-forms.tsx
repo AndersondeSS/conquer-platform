@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Globe, Link2, Palette, Video, LayoutTemplate, Save, Film, Bell, Copy, KeyRound, Send } from 'lucide-react'
 import { usePush } from '@/components/shared/pwa'
 import { Card } from '@/components/ui/card'
@@ -242,6 +242,8 @@ export function NotificacoesForm() {
   const [body, setBody] = useState('')
   const [msg, setMsg] = useState<Msg>(null)
   const [busy, setBusy] = useState(false)
+  const msgRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (msg) msgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, [msg])
   const load = () => fetch('/api/push/status').then((r) => r.json()).then(setSt).catch(() => {})
   useEffect(() => { load() }, [state])
 
@@ -257,8 +259,8 @@ export function NotificacoesForm() {
     if (audience === 'all' && !confirm('Enviar este aviso para todos os alunos que ativaram as notificações?')) return
     setBusy(true); setMsg(null)
     const r = await fetch('/api/push/enviar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audience, title, body }) })
-    const j = await r.json(); setBusy(false)
-    setMsg(r.ok ? { t: 'ok', s: j.devices ? `Enviado para ${j.sent} aparelho(s).` : 'Ninguém ativou as notificações ainda.' } : { t: 'erro', s: j.error ?? 'Falha no envio.' })
+    const j = await r.json().catch(() => ({})); setBusy(false)
+    setMsg(r.ok ? { t: 'ok', s: j.devices ? `Enviado para ${j.sent} de ${j.devices} aparelho(s) com notificações ativas.` : 'Ninguém ativou as notificações ainda.' } : { t: 'erro', s: j.error ?? 'Falha no envio. Tente de novo.' })
   }
   const copy = (t: string) => navigator.clipboard?.writeText(t)
   const Box = ({ label, value }: { label: string; value: string }) => (
@@ -296,9 +298,10 @@ export function NotificacoesForm() {
             <button type="button" disabled={busy} onClick={() => enviar('me')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--gray-dark)] text-xs font-semibold uppercase tracking-wider hover:border-[var(--gold)] disabled:opacity-50"><Send className="w-4 h-4" /> Enviar teste para mim</button>
             <button type="button" disabled={busy} onClick={() => enviar('all')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><Send className="w-4 h-4" /> Enviar para todos os alunos</button>
           </div>
+          <div ref={msgRef}>{msg && <Notice type={msg.t}>{msg.s}</Notice>}</div>
         </div>
       )}
-      {msg && <div className="mt-4"><Notice type={msg.t}>{msg.s}</Notice></div>}
+      {!st?.configured && msg && <div className="mt-4"><Notice type={msg.t}>{msg.s}</Notice></div>}
     </Card>
   )
 }
