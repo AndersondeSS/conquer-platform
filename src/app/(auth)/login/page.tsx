@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Eye, EyeOff } from 'lucide-react'
 import { waLink } from '@/lib/site-config'
-import { SystemVideoBackdrop } from '@/components/shared/system-video'
+import { SystemVideoBackdrop, SystemSidePanel } from '@/components/shared/system-video'
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
@@ -54,8 +54,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-[var(--black)] px-4 overflow-hidden">
-      <SystemVideoBackdrop />
+    <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--black)]">
+     <div className="relative flex items-center justify-center px-4 py-10 overflow-hidden">
+      <div className="lg:hidden"><SystemVideoBackdrop /></div>
       <div className="relative z-10 w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
@@ -138,6 +139,8 @@ export default function LoginPage() {
           </a>
         </div>
       </div>
+     </div>
+     <SystemSidePanel />
     </div>
   )
 }
