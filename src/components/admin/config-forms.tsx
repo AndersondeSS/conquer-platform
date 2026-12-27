@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Globe, Link2, Palette, Video, LayoutTemplate, Save, Film } from 'lucide-react'
+import { Globe, Link2, Palette, Video, LayoutTemplate, Save, Film, Bell, Copy, KeyRound, Send } from 'lucide-react'
+import { usePush } from '@/components/shared/pwa'
 import { Card } from '@/components/ui/card'
 import { BackgroundVideo } from '@/components/shared/background-video'
 import { Field, Notice, inputCls } from '@/components/ui/form'
@@ -228,6 +229,76 @@ export function VideoTelaForm() {
         <VideoSlot title="Vídeo no sistema (login e telas iniciais)" hint="Aparece no fundo da tela de login e na faixa de boas-vindas do painel e do portal do aluno" v={h.system} setV={(n) => setH((p) => ({ ...p, system: n }))} />
       </div>
       <SaveBar busy={busy} msg={msg} onSave={() => save('hero_video', JSON.parse(JSON.stringify(h)), setMsg, setBusy, 'Vídeo salvo! O site e o sistema já usam a nova configuração.')} />
+    </Card>
+  )
+}
+
+/** Notificações no celular: ativar o aparelho do Jorge, testar e enviar aviso aos alunos. */
+export function NotificacoesForm() {
+  const { state, enable } = usePush()
+  const [st, setSt] = useState<{ configured: boolean; devices?: number } | null>(null)
+  const [keys, setKeys] = useState<{ publicKey: string; privateKey: string } | null>(null)
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState(false)
+  const load = () => fetch('/api/push/status').then((r) => r.json()).then(setSt).catch(() => {})
+  useEffect(() => { load() }, [state])
+
+  async function gerar() {
+    setBusy(true); setMsg(null)
+    const r = await fetch('/api/push/chaves', { method: 'POST' })
+    const j = await r.json(); setBusy(false)
+    if (!r.ok) return setMsg({ t: 'erro', s: j.error ?? 'Não foi possível gerar.' })
+    setKeys(j)
+  }
+  async function enviar(audience: 'me' | 'all') {
+    if (!title.trim() || !body.trim()) return setMsg({ t: 'erro', s: 'Escreva o título e a mensagem.' })
+    if (audience === 'all' && !confirm('Enviar este aviso para todos os alunos que ativaram as notificações?')) return
+    setBusy(true); setMsg(null)
+    const r = await fetch('/api/push/enviar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audience, title, body }) })
+    const j = await r.json(); setBusy(false)
+    setMsg(r.ok ? { t: 'ok', s: j.devices ? `Enviado para ${j.sent} aparelho(s).` : 'Ninguém ativou as notificações ainda.' } : { t: 'erro', s: j.error ?? 'Falha no envio.' })
+  }
+  const copy = (t: string) => navigator.clipboard?.writeText(t)
+  const Box = ({ label, value }: { label: string; value: string }) => (
+    <div className="mb-3"><p className="text-xs text-[var(--gray-text)] mb-1">{label}</p>
+      <div className="flex gap-2"><input readOnly value={value} className={inputCls + ' font-mono text-xs'} onFocus={(e) => e.currentTarget.select()} /><button type="button" onClick={() => copy(value)} className="px-3 rounded-lg border border-[var(--gray-dark)] hover:border-[var(--gold)]"><Copy className="w-4 h-4" /></button></div></div>
+  )
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Bell className="w-5 h-5 text-[var(--gold)]" /> Notificações no celular</h2>
+      <p className="text-sm text-[var(--gray-text)] mb-4">Avisos que chegam no celular do aluno, mesmo com o app fechado. Alunos podem instalar o CONQUER FIT na tela inicial pelo próprio portal.</p>
+      {st && !st.configured && (
+        <div className="p-4 rounded-lg border border-[var(--gray-dark)] bg-[var(--graphite)] mb-4">
+          <p className="text-sm font-medium mb-1">Ativação (uma vez só)</p>
+          <ol className="text-xs text-[var(--gray-text)] list-decimal ml-4 space-y-1 mb-3">
+            <li>Clique em <b className="text-[var(--white)]">Gerar chaves</b> e copie os dois valores abaixo.</li>
+            <li>No Vercel: Settings → Environment Variables. Crie <b className="text-[var(--white)]">VAPID_PUBLIC_KEY</b> e <b className="text-[var(--white)]">VAPID_PRIVATE_KEY</b> com esses valores.</li>
+            <li>Faça um Redeploy. Depois volte aqui.</li>
+          </ol>
+          {!keys ? <button type="button" disabled={busy} onClick={gerar} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><KeyRound className="w-4 h-4" /> Gerar chaves</button> : (
+            <div><Box label="VAPID_PUBLIC_KEY" value={keys.publicKey} /><Box label="VAPID_PRIVATE_KEY (secreta: não envie a ninguém)" value={keys.privateKey} /></div>
+          )}
+        </div>
+      )}
+      {st?.configured && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap p-3 rounded-lg border border-[var(--gray-dark)] bg-[var(--graphite)]">
+            <p className="text-sm">{st.devices ?? 0} aparelho(s) com notificações ativas.</p>
+            {state === 'off' && <button type="button" onClick={enable} className="px-4 py-2 rounded-full border border-[var(--gold)] text-[var(--gold)] text-xs font-semibold uppercase tracking-wider">Ativar neste aparelho</button>}
+            {state === 'on' && <span className="text-xs text-[var(--gold)]">Ativas neste aparelho</span>}
+            {state === 'denied' && <span className="text-xs text-red-400">Bloqueadas no navegador</span>}
+          </div>
+          <Field label="Título"><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Ex.: Treino de hoje" className={inputCls} /></Field>
+          <Field label="Mensagem"><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={240} rows={3} placeholder="Ex.: Bora treinar! Seu treino já está liberado." className={inputCls} /></Field>
+          <div className="flex gap-3 flex-wrap">
+            <button type="button" disabled={busy} onClick={() => enviar('me')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--gray-dark)] text-xs font-semibold uppercase tracking-wider hover:border-[var(--gold)] disabled:opacity-50"><Send className="w-4 h-4" /> Enviar teste para mim</button>
+            <button type="button" disabled={busy} onClick={() => enviar('all')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><Send className="w-4 h-4" /> Enviar para todos os alunos</button>
+          </div>
+        </div>
+      )}
+      {msg && <div className="mt-4"><Notice type={msg.t}>{msg.s}</Notice></div>}
     </Card>
   )
 }

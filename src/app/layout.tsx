@@ -1,12 +1,19 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { getSiteSettings } from '@/lib/get-site-settings'
+import { PwaRegister } from '@/components/shared/pwa'
 
 export const metadata: Metadata = {
   title: 'CONQUER FIT | Personal Trainer Jorge Hudson',
   description: 'Plataforma fitness completa para treinos, avaliações e acompanhamento personalizado.',
   keywords: ['personal trainer', 'fitness', 'treino', 'Manaus', 'Jorge Hudson', 'CONQUER FIT'],
+  manifest: '/manifest.webmanifest',
+  applicationName: 'CONQUER FIT',
+  appleWebApp: { capable: true, title: 'CONQUER FIT', statusBarStyle: 'black-translucent' },
+  icons: { icon: [{ url: '/icons/favicon-64.png', sizes: '64x64', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/icons/apple-touch-icon.png' },
 }
+
+export const viewport: Viewport = { themeColor: '#080808', width: 'device-width', initialScale: 1 }
 
 export default async function RootLayout({
   children,
@@ -24,6 +31,7 @@ export default async function RootLayout({
       </head>
       <body className="bg-[var(--black)] text-[var(--white)] antialiased">
         {children}
+        <PwaRegister />
       </body>
     </html>
   )

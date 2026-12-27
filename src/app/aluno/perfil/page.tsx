@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { useStudent } from '@/lib/use-student'
 import { AvatarUpload } from '@/components/shared/avatar'
+import { PushSwitch } from '@/components/shared/pwa'
 
 export default function Perfil() {
   const { me, ready, supabase } = useStudent()
@@ -24,6 +25,7 @@ export default function Perfil() {
   return (
     <div className="max-w-xl">
       <PageHeader icon={User} title="Meu Perfil" />
+      <div className="mb-4"><PushSwitch /></div>
       <Card className="mb-4 space-y-2 text-sm">
         {me && <div className="pb-3 mb-2 border-b border-[var(--gray-dark)]"><AvatarUpload studentId={me.id} path={me.avatar_path} name={me.full_name} /></div>}
         <p><span className="text-[var(--gray-text)]">Nome:</span> {me?.full_name ?? '—'}</p>
