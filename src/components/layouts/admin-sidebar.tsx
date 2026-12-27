@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard,
   Users,
@@ -34,6 +35,12 @@ const navItems = [
 
 export function AdminSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+  async function sair() {
+    await createClient().auth.signOut()
+    router.replace('/login')
+    router.refresh()
+  }
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -92,7 +99,7 @@ export function AdminSidebar() {
 
         {/* Footer */}
         <div className="p-4 border-t border-[var(--gray-dark)]">
-          <button className="flex items-center gap-3 px-2 py-2 text-sm text-[var(--gray-text)] hover:text-[var(--danger)] transition-colors w-full">
+          <button onClick={sair} className="flex items-center gap-3 px-2 py-2 text-sm text-[var(--gray-text)] hover:text-[var(--danger)] transition-colors w-full">
             <LogOut className="w-4 h-4" />
             Sair
           </button>

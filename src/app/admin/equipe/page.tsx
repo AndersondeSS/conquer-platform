@@ -1,46 +1,71 @@
-import { Users, Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+'use client'
 
-const mockTeam = [
-  { name: 'Jorge Hudson', role: 'Proprietário / Personal Trainer', email: 'jorge@conquer.com', status: 'active' },
-  { name: 'Anderson Santos', role: 'Administrador', email: 'anderson@adesouzasantos.com', status: 'active' },
-]
+import { useCallback, useEffect, useState } from 'react'
+import { UserCog } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
+import { useSession } from '@/lib/use-session'
+import { dateBR } from '@/lib/format'
+
+type P = { id: string; full_name: string; role: string; phone: string | null; is_active: boolean; created_at: string }
+const ROLES: Record<string, string> = { owner: 'Proprietário', admin: 'Administrador', trainer: 'Personal / Treinador', staff: 'Equipe', student: 'Aluno' }
 
 export default function EquipePage() {
+  const { session, supabase } = useSession()
+  const [rows, setRows] = useState<P[]>([])
+  const [loading, setLoading] = useState(true)
+  const [msg, setMsg] = useState('')
+  const [onlyTeam, setOnlyTeam] = useState(true)
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('profiles').select('id, full_name, role, phone, is_active, created_at').order('created_at')
+    setRows((data as P[]) ?? []); setLoading(false)
+  }, [supabase])
+  useEffect(() => { load() }, [load])
+
+  const canEdit = session?.role === 'owner' || session?.role === 'admin'
+
+  async function update(p: P, patch: Partial<P>) {
+    setMsg('')
+    const { error } = await supabase.from('profiles').update(patch).eq('id', p.id)
+    if (error) return setMsg('Sem permissão ou erro ao salvar: ' + error.message)
+    load()
+  }
+
+  const list = rows.filter((r) => !onlyTeam || r.role !== 'student')
+
   return (
     <div>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3">
-            <Users className="w-6 h-6 text-[var(--gold)]" />
-            Equipe
-          </h1>
-          <p className="text-sm text-[var(--gray-text)] mt-1">Gestão de membros e permissões</p>
-        </div>
-        <Button className="rounded-lg gap-2">
-          <Plus className="w-4 h-4" />
-          Convidar Membro
-        </Button>
+      <PageHeader icon={UserCog} title="Equipe" subtitle="Quem tem acesso ao sistema e com qual permissão" />
+      <div className="flex items-center gap-4 mb-4">
+        <label className="flex items-center gap-2 text-sm text-[var(--gray-text)]"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Ocultar alunos</label>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {mockTeam.map((m, i) => (
-          <Card key={i} hover>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-[var(--gold)]/20 flex items-center justify-center text-[var(--gold)] font-bold text-lg">
-                {m.name.split(' ').map(n => n[0]).join('')}
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold">{m.name}</h3>
-                <p className="text-sm text-[var(--gold)]">{m.role}</p>
-                <p className="text-xs text-[var(--gray-text)]">{m.email}</p>
-              </div>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-[var(--success)]/20 text-[var(--success)] font-medium">Ativo</span>
-            </div>
-          </Card>
-        ))}
-      </div>
+      {msg && <div className="mb-4"><Notice type="erro">{msg}</Notice></div>}
+      <Card className="!p-0 overflow-hidden">
+        {loading ? <Empty>Carregando...</Empty> : list.length === 0 ? <Empty>Nenhum usuário.</Empty> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] border-b border-[var(--gray-dark)]"><th className="px-5 py-3">Nome</th><th className="px-5 py-3">Permissão</th><th className="px-5 py-3">Desde</th><th className="px-5 py-3">Acesso</th></tr></thead>
+            <tbody>{list.map((p) => (
+              <tr key={p.id} className="border-b border-[var(--gray-dark)] last:border-0">
+                <td className="px-5 py-4 font-medium">{p.full_name || '(sem nome)'}{p.id === session?.userId && <span className="ml-2 text-xs text-[var(--gold)]">você</span>}</td>
+                <td className="px-5 py-4">
+                  {canEdit && p.id !== session?.userId && p.role !== 'owner' ? (
+                    <select value={p.role} onChange={(e) => update(p, { role: e.target.value })} className={inputCls + ' !py-2 max-w-52'}>
+                      {Object.entries(ROLES).filter(([k]) => k !== 'owner').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                  ) : ROLES[p.role]}
+                </td>
+                <td className="px-5 py-4 text-[var(--gray-text)]">{dateBR(p.created_at)}</td>
+                <td className="px-5 py-4">
+                  {canEdit && p.id !== session?.userId && p.role !== 'owner'
+                    ? <button onClick={() => update(p, { is_active: !p.is_active })} className={`px-3 py-1 rounded-full text-xs ${p.is_active ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>{p.is_active ? 'Ativo' : 'Bloqueado'}</button>
+                    : <span className="text-xs text-[var(--gray-text)]">{p.is_active ? 'Ativo' : 'Bloqueado'}</span>}
+                </td>
+              </tr>))}</tbody>
+          </table></div>
+        )}
+      </Card>
+      <p className="text-xs text-[var(--gray-text)] mt-4">Para adicionar alguém da equipe: a pessoa cria a conta em /registro e você altera a permissão aqui.</p>
     </div>
   )
 }

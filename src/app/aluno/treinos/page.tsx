@@ -1,60 +1,50 @@
-import { Dumbbell, ChevronRight } from 'lucide-react'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Dumbbell } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { PageHeader, Empty } from '@/components/ui/form'
+import { useStudent } from '@/lib/use-student'
 
-const mockWorkout = {
-  name: 'Hipertrofia — Fase 2',
-  split: 'ABCDE',
-  currentDay: 'Treino A — Peito e Tríceps',
-  exercises: [
-    { name: 'Supino Reto com Barra', sets: 4, reps: '8-10', rest: '90s', load: '80 kg' },
-    { name: 'Supino Inclinado com Halteres', sets: 4, reps: '10-12', rest: '75s', load: '32 kg' },
-    { name: 'Crucifixo na Máquina', sets: 3, reps: '12-15', rest: '60s', load: '50 kg' },
-    { name: 'Cross Over', sets: 3, reps: '12-15', rest: '60s', load: '25 kg' },
-    { name: 'Tríceps Corda', sets: 4, reps: '10-12', rest: '60s', load: '30 kg' },
-    { name: 'Tríceps Francês', sets: 3, reps: '10-12', rest: '60s', load: '14 kg' },
-  ]
-}
+type Plan = { id: string; name: string; split_type: string }
+type WE = { id: string; day_label: string; sets: number | null; reps: string | null; rest_seconds: number | null; load_kg: number | null; notes: string | null; exercises: { name: string; muscle_group: string; video_url: string | null } | null }
 
-export default function AlunoTreinosPage() {
+export default function MeusTreinos() {
+  const { me, ready, supabase } = useStudent()
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [items, setItems] = useState<WE[]>([])
+  const [day, setDay] = useState('A')
+
+  useEffect(() => {
+    if (!me) return
+    ;(async () => {
+      const { data: p } = await supabase.from('workout_plans').select('id, name, split_type').eq('student_id', me.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      setPlan(p)
+      if (p) {
+        const { data } = await supabase.from('workout_exercises').select('id, day_label, sets, reps, rest_seconds, load_kg, notes, exercises(name, muscle_group, video_url)').eq('workout_plan_id', p.id).order('order_index')
+        const list = (data as unknown as WE[]) ?? []
+        setItems(list); setDay(list[0]?.day_label ?? 'A')
+      }
+    })()
+  }, [me, supabase])
+
+  if (!ready) return <Empty>Carregando...</Empty>
+  if (!me) return <Empty>Seu cadastro ainda não foi vinculado. Peça ao seu personal para cadastrar o e-mail que você usou no registro.</Empty>
+  const days = Array.from(new Set(items.map((i) => i.day_label))).sort()
+
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3">
-          <Dumbbell className="w-6 h-6 text-[var(--gold)]" />
-          Meus Treinos
-        </h1>
-        <p className="text-sm text-[var(--gray-text)] mt-1">{mockWorkout.name} · Split {mockWorkout.split}</p>
-      </div>
-
-      {/* Split selector */}
-      <div className="flex gap-2 mb-6">
-        {['A', 'B', 'C', 'D', 'E'].map((letter, i) => (
-          <button key={letter} className={`w-12 h-12 rounded-lg font-bold text-sm transition-all ${
-            i === 0 ? 'bg-[var(--gold)] text-black' : 'bg-[var(--graphite)] text-[var(--gray-text)] border border-[var(--gray-dark)] hover:border-[var(--gold)]/30'
-          }`}>{letter}</button>
-        ))}
-      </div>
-
-      <h2 className="text-lg font-semibold mb-4">{mockWorkout.currentDay}</h2>
-
-      <div className="space-y-3">
-        {mockWorkout.exercises.map((ex, i) => (
-          <Card key={i} hover className="cursor-pointer">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-medium text-sm">{ex.name}</h3>
-                <div className="flex items-center gap-3 mt-1 text-xs text-[var(--gray-text)]">
-                  <span><span className="text-[var(--gold)] font-mono font-bold">{ex.sets}</span> séries</span>
-                  <span><span className="font-mono">{ex.reps}</span> reps</span>
-                  <span>⏱ {ex.rest}</span>
-                  <span className="text-white font-medium">{ex.load}</span>
-                </div>
-              </div>
-              <ChevronRight className="w-5 h-5 text-[var(--gray-text)]" />
-            </div>
-          </Card>
-        ))}
-      </div>
+      <PageHeader icon={Dumbbell} title="Meus Treinos" subtitle={plan ? plan.name : `Olá, ${me.full_name}`} />
+      {!plan ? <Empty>Nenhum treino ativo no momento.</Empty> : (<>
+        <div className="flex gap-2 mb-4 flex-wrap">{days.map((d) => <button key={d} onClick={() => setDay(d)} className={`px-5 py-2 rounded-lg text-sm font-semibold border ${day === d ? 'bg-[var(--gold)] text-black border-[var(--gold)]' : 'border-[var(--gray-dark)] text-[var(--gray-text)]'}`}>Treino {d}</button>)}</div>
+        <div className="space-y-3">{items.filter((i) => i.day_label === day).map((w, i) => (
+          <Card key={w.id} className="!p-4">
+            <div className="flex justify-between gap-3"><div><p className="font-medium">{i + 1}. {w.exercises?.name}</p><p className="text-xs text-[var(--gray-text)]">{w.exercises?.muscle_group}</p></div>
+              {w.exercises?.video_url && <a href={w.exercises.video_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--gold)] hover:underline">Ver vídeo</a>}</div>
+            <p className="text-sm mt-2 text-[var(--gray-text)]">{w.sets} séries × {w.reps} · descanso {w.rest_seconds}s{w.load_kg ? ` · ${w.load_kg} kg` : ''}</p>
+            {w.notes && <p className="text-xs mt-1 text-[var(--gold)]">{w.notes}</p>}
+          </Card>))}</div>
+      </>)}
     </div>
   )
 }

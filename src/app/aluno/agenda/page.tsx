@@ -1,38 +1,28 @@
-import { Calendar } from 'lucide-react'
-import { Card } from '@/components/ui/card'
+'use client'
 
-export default function AlunoAgendaPage() {
+import { useEffect, useState } from 'react'
+import { Calendar, Video } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { PageHeader, Empty } from '@/components/ui/form'
+import { useStudent } from '@/lib/use-student'
+import { dateTimeBR } from '@/lib/format'
+
+type A = { id: string; title: string; start_time: string; status: string; mode: string | null; meeting_url: string | null }
+const L: Record<string, string> = { scheduled: 'Agendado', confirmed: 'Confirmado', completed: 'Concluído', cancelled: 'Cancelado', no_show: 'Faltou' }
+
+export default function MinhaAgenda() {
+  const { me, ready, supabase } = useStudent()
+  const [rows, setRows] = useState<A[]>([])
+  useEffect(() => { if (me) supabase.from('appointments').select('id, title, start_time, status, mode, meeting_url').eq('student_id', me.id).gte('start_time', new Date(Date.now() - 864e5).toISOString()).order('start_time').then(({ data }) => setRows((data as A[]) ?? [])) }, [me, supabase])
+  if (!ready) return <Empty>Carregando...</Empty>
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3">
-          <Calendar className="w-6 h-6 text-[var(--gold)]" />
-          Minha Agenda
-        </h1>
-        <p className="text-sm text-[var(--gray-text)] mt-1">Próximos atendimentos</p>
-      </div>
-
-      <div className="space-y-4">
-        {[
-          { day: 'Seg, 29/12', time: '08:00', type: 'Treino', trainer: 'Jorge Hudson' },
-          { day: 'Qua, 31/12', time: '08:00', type: 'Treino', trainer: 'Jorge Hudson' },
-          { day: 'Sex, 02/01', time: '08:00', type: 'Treino', trainer: 'Jorge Hudson' },
-          { day: 'Seg, 05/01', time: '09:00', type: 'Avaliação Física', trainer: 'Jorge Hudson' },
-        ].map((a, i) => (
-          <Card key={i} hover>
-            <div className="flex items-center gap-4">
-              <div className="text-center min-w-[80px]">
-                <p className="text-sm font-medium">{a.day}</p>
-                <p className="text-lg font-bold text-[var(--gold)] font-mono">{a.time}</p>
-              </div>
-              <div className="border-l border-[var(--gray-dark)] pl-4">
-                <h3 className="font-semibold text-sm">{a.type}</h3>
-                <p className="text-xs text-[var(--gray-text)]">com {a.trainer}</p>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+      <PageHeader icon={Calendar} title="Agenda" subtitle="Seus próximos compromissos" />
+      {rows.length === 0 ? <Empty>Nenhum compromisso agendado.</Empty> : <div className="space-y-3">{rows.map((a) => (
+        <Card key={a.id} className="!p-4 flex items-center justify-between gap-3">
+          <div><p className="font-medium">{a.title}</p><p className="text-sm text-[var(--gray-text)]">{dateTimeBR(a.start_time)} · {L[a.status]}</p></div>
+          {a.mode === 'online' && a.meeting_url && <a href={a.meeting_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-[var(--gold)] hover:underline"><Video className="w-4 h-4" /> Entrar</a>}
+        </Card>))}</div>}
     </div>
   )
 }

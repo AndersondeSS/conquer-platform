@@ -1,103 +1,174 @@
-import { Users, Search, Plus, Filter } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus, Search, Users, Pencil, Trash2, MessageCircle } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Modal } from '@/components/ui/modal'
+import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
+import { useSession } from '@/lib/use-session'
+import { dateBR } from '@/lib/format'
 
-const mockStudents = [
-  { name: 'Carlos Silva', status: 'active', plan: 'Premium', trainer: 'Jorge Hudson', phone: '(92) 99123-4567', lastSession: '23/12/2026' },
-  { name: 'Ana Beatriz', status: 'active', plan: 'Básico', trainer: 'Jorge Hudson', phone: '(92) 99234-5678', lastSession: '22/12/2026' },
-  { name: 'Pedro Henrique', status: 'paused', plan: 'Premium', trainer: 'Jorge Hudson', phone: '(92) 99345-6789', lastSession: '15/12/2026' },
-  { name: 'Mariana Costa', status: 'active', plan: 'Trimestral', trainer: 'Jorge Hudson', phone: '(92) 99456-7890', lastSession: '24/12/2026' },
-  { name: 'Lucas Oliveira', status: 'lead', plan: '—', trainer: '—', phone: '(92) 99567-8901', lastSession: '—' },
-  { name: 'Fernanda Lima', status: 'assessment', plan: '—', trainer: 'Jorge Hudson', phone: '(92) 99678-9012', lastSession: '—' },
-]
-
-const statusColors: Record<string, string> = {
-  active: 'bg-[var(--success)]/20 text-[var(--success)]',
-  paused: 'bg-[var(--warning)]/20 text-[var(--warning)]',
-  lead: 'bg-[var(--gold)]/20 text-[var(--gold)]',
-  assessment: 'bg-blue-500/20 text-blue-400',
-  inactive: 'bg-[var(--gray-text)]/20 text-[var(--gray-text)]',
+type Plan = { id: string; name: string }
+type Student = {
+  id: string; full_name: string | null; email: string | null; phone: string | null; goal: string | null
+  status: string; plan_id: string | null; date_of_birth: string | null; notes: string | null; enrollment_date: string | null
+  plans: { name: string } | null
 }
 
-const statusLabels: Record<string, string> = {
-  active: 'Ativo',
-  paused: 'Pausado',
-  lead: 'Lead',
-  assessment: 'Avaliação',
-  inactive: 'Inativo',
+const STATUS: Record<string, { label: string; cls: string }> = {
+  lead: { label: 'Lead', cls: 'bg-blue-500/15 text-blue-400' },
+  assessment: { label: 'Avaliação', cls: 'bg-purple-500/15 text-purple-400' },
+  active: { label: 'Ativo', cls: 'bg-green-500/15 text-green-400' },
+  paused: { label: 'Pausado', cls: 'bg-yellow-500/15 text-yellow-400' },
+  inactive: { label: 'Inativo', cls: 'bg-gray-500/15 text-gray-400' },
+  closed: { label: 'Encerrado', cls: 'bg-red-500/15 text-red-400' },
 }
+
+const empty = { full_name: '', email: '', phone: '', goal: '', status: 'active', plan_id: '', date_of_birth: '', notes: '' }
 
 export default function AlunosPage() {
+  const { session, supabase } = useSession()
+  const [rows, setRows] = useState<Student[]>([])
+  const [plans, setPlans] = useState<Plan[]>([])
+  const [loading, setLoading] = useState(true)
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [form, setForm] = useState(empty)
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const load = useCallback(async () => {
+    const [s, p] = await Promise.all([
+      supabase.from('students').select('id, full_name, email, phone, goal, status, plan_id, date_of_birth, notes, enrollment_date, plans(name)').order('created_at', { ascending: false }),
+      supabase.from('plans').select('id, name').eq('is_active', true).order('name'),
+    ])
+    setRows((s.data as unknown as Student[]) ?? [])
+    setPlans(p.data ?? [])
+    setLoading(false)
+  }, [supabase])
+
+  useEffect(() => { load() }, [load])
+
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    return rows.filter((r) => (filter === 'all' || r.status === filter) && (!t || [r.full_name, r.email, r.phone].some((v) => v?.toLowerCase().includes(t))))
+  }, [rows, q, filter])
+
+  function openNew() { setEditing(null); setForm(empty); setErr(''); setOpen(true) }
+  function openEdit(r: Student) {
+    setEditing(r.id)
+    setForm({ full_name: r.full_name ?? '', email: r.email ?? '', phone: r.phone ?? '', goal: r.goal ?? '', status: r.status, plan_id: r.plan_id ?? '', date_of_birth: r.date_of_birth ?? '', notes: r.notes ?? '' })
+    setErr(''); setOpen(true)
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    if (!session) return
+    if (!form.full_name.trim()) return setErr('Informe o nome do aluno.')
+    setSaving(true); setErr('')
+    const payload = {
+      full_name: form.full_name.trim(),
+      email: form.email.trim().toLowerCase() || null,
+      phone: form.phone.trim() || null,
+      goal: form.goal.trim() || null,
+      status: form.status,
+      plan_id: form.plan_id || null,
+      date_of_birth: form.date_of_birth || null,
+      notes: form.notes.trim() || null,
+    }
+    const { error } = editing
+      ? await supabase.from('students').update(payload).eq('id', editing)
+      : await supabase.from('students').insert({ ...payload, organization_id: session.orgId, trainer_id: session.userId, enrollment_date: new Date().toLocaleDateString('en-CA') })
+    setSaving(false)
+    if (error) return setErr('Não foi possível salvar: ' + error.message)
+    setOpen(false); load()
+  }
+
+  async function remove(r: Student) {
+    if (!confirm(`Excluir ${r.full_name}? Treinos, avaliações e pagamentos dele também serão apagados.`)) return
+    const { error } = await supabase.from('students').delete().eq('id', r.id)
+    if (error) return alert('Erro ao excluir: ' + error.message)
+    load()
+  }
+
+  const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
   return (
     <div>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3">
-            <Users className="w-6 h-6 text-[var(--gold)]" />
-            Alunos
-          </h1>
-          <p className="text-sm text-[var(--gray-text)] mt-1">{mockStudents.length} cadastrados</p>
-        </div>
-        <Button className="rounded-lg gap-2">
-          <Plus className="w-4 h-4" />
-          Novo Aluno
-        </Button>
-      </div>
+      <PageHeader icon={Users} title="Alunos" subtitle={`${rows.length} cadastrados`} action={<Button onClick={openNew}><Plus className="w-4 h-4" /> Novo Aluno</Button>} />
 
-      {/* Search + Filters */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-text)]" />
-          <input
-            type="text"
-            placeholder="Buscar aluno..."
-            className="w-full bg-[var(--graphite)] border border-[var(--gray-dark)] text-white rounded-lg pl-10 pr-4 py-3 text-sm placeholder:text-[var(--gray-text)]/50"
-          />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, e-mail ou telefone..." className={inputCls + ' pl-10'} />
         </div>
-        <button className="flex items-center gap-2 px-4 py-3 bg-[var(--graphite)] border border-[var(--gray-dark)] rounded-lg text-sm text-[var(--gray-text)] hover:border-[var(--gold)]/30 transition-colors">
-          <Filter className="w-4 h-4" />
-          Filtros
-        </button>
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} className={inputCls + ' sm:w-48'}>
+          <option value="all">Todos os status</option>
+          {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
       </div>
 
-      {/* Table */}
-      <Card className="overflow-hidden p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-[var(--gray-dark)]">
-                <th className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] px-6 py-4">Aluno</th>
-                <th className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] px-6 py-4">Status</th>
-                <th className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] px-6 py-4 hidden md:table-cell">Plano</th>
-                <th className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] px-6 py-4 hidden lg:table-cell">Telefone</th>
-                <th className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] px-6 py-4 hidden lg:table-cell">Última Sessão</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mockStudents.map((s, i) => (
-                <tr key={i} className="border-b border-[var(--gray-dark)]/50 hover:bg-white/[0.02] transition-colors cursor-pointer">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-[var(--gold)]/20 flex items-center justify-center text-sm font-semibold text-[var(--gold)]">
-                        {s.name.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      <span className="text-sm font-medium">{s.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${statusColors[s.status]}`}>
-                      {statusLabels[s.status]}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-[var(--gray-text)] hidden md:table-cell">{s.plan}</td>
-                  <td className="px-6 py-4 text-sm text-[var(--gray-text)] hidden lg:table-cell">{s.phone}</td>
-                  <td className="px-6 py-4 text-sm text-[var(--gray-text)] hidden lg:table-cell">{s.lastSession}</td>
+      <Card className="!p-0 overflow-hidden">
+        {loading ? <Empty>Carregando...</Empty> : list.length === 0 ? (
+          <Empty>{rows.length === 0 ? 'Nenhum aluno cadastrado ainda. Clique em "Novo Aluno" para começar.' : 'Nenhum aluno encontrado.'}</Empty>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] border-b border-[var(--gray-dark)]">
+                  <th className="px-5 py-3">Aluno</th><th className="px-5 py-3">Objetivo</th><th className="px-5 py-3">Plano</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Desde</th><th className="px-5 py-3 text-right">Ações</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {list.map((r) => (
+                  <tr key={r.id} className="border-b border-[var(--gray-dark)] last:border-0 hover:bg-white/[0.02]">
+                    <td className="px-5 py-4">
+                      <div className="font-medium">{r.full_name}</div>
+                      <div className="text-xs text-[var(--gray-text)]">{r.email || r.phone || '—'}</div>
+                    </td>
+                    <td className="px-5 py-4 text-[var(--gray-text)]">{r.goal || '—'}</td>
+                    <td className="px-5 py-4 text-[var(--gray-text)]">{r.plans?.name || '—'}</td>
+                    <td className="px-5 py-4"><span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS[r.status]?.cls}`}>{STATUS[r.status]?.label ?? r.status}</span></td>
+                    <td className="px-5 py-4 text-[var(--gray-text)]">{dateBR(r.enrollment_date)}</td>
+                    <td className="px-5 py-4">
+                      <div className="flex justify-end gap-1">
+                        {r.phone && <a title="WhatsApp" target="_blank" rel="noreferrer" href={`https://wa.me/55${r.phone.replace(/\D/g, '').replace(/^55/, '')}`} className="p-2 text-[var(--gray-text)] hover:text-green-400"><MessageCircle className="w-4 h-4" /></a>}
+                        <button title="Editar" onClick={() => openEdit(r)} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Pencil className="w-4 h-4" /></button>
+                        <button title="Excluir" onClick={() => remove(r)} className="p-2 text-[var(--gray-text)] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
+
+      <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Editar aluno' : 'Novo aluno'}>
+        <form onSubmit={save} className="space-y-4">
+          <Field label="Nome completo *"><input value={form.full_name} onChange={set('full_name')} className={inputCls} /></Field>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label="E-mail" hint="Quando o aluno se cadastrar com este e-mail, o acesso dele é vinculado automaticamente."><input type="email" value={form.email} onChange={set('email')} className={inputCls} /></Field>
+            <Field label="Telefone / WhatsApp"><input value={form.phone} onChange={set('phone')} placeholder="(92) 99999-9999" className={inputCls} /></Field>
+          </div>
+          <Field label="Objetivo"><input value={form.goal} onChange={set('goal')} placeholder="Ex.: Hipertrofia, emagrecimento..." className={inputCls} /></Field>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <Field label="Status"><select value={form.status} onChange={set('status')} className={inputCls}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
+            <Field label="Plano"><select value={form.plan_id} onChange={set('plan_id')} className={inputCls}><option value="">Sem plano</option>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field label="Nascimento"><input type="date" value={form.date_of_birth} onChange={set('date_of_birth')} className={inputCls} /></Field>
+          </div>
+          <Field label="Observações"><textarea rows={3} value={form.notes} onChange={set('notes')} className={inputCls} /></Field>
+          {err && <Notice type="erro">{err}</Notice>}
+          <div className="flex justify-end gap-3 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

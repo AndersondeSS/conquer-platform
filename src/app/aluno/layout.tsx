@@ -1,9 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { ClientOnly } from '@/components/client-only'
+import { createClient } from '@/lib/supabase/client'
 import { Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 
 const navItems = [
   { label: 'Meus Treinos', href: '/aluno/treinos', icon: Dumbbell },
@@ -15,6 +17,12 @@ const navItems = [
 
 export default function AlunoLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const router = useRouter()
+  async function sair() {
+    await createClient().auth.signOut()
+    router.replace('/login')
+    router.refresh()
+  }
   const [open, setOpen] = useState(false)
 
   return (
@@ -54,7 +62,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
         </nav>
 
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-[var(--gray-dark)]">
-          <button className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[var(--gray-text)] hover:text-white hover:bg-white/5 w-full transition-colors">
+          <button onClick={sair} className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[var(--gray-text)] hover:text-white hover:bg-white/5 w-full transition-colors">
             <LogOut className="w-5 h-5" />
             Sair
           </button>
@@ -63,7 +71,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
 
       {open && <div className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setOpen(false)} />}
 
-      <main className="lg:ml-64 p-6 lg:p-8">{children}</main>
+      <main className="lg:ml-64 p-6 lg:p-8"><Suspense fallback={null}><ClientOnly>{children}</ClientOnly></Suspense></main>
     </div>
   )
 }

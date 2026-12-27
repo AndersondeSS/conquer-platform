@@ -1,127 +1,62 @@
-import { Users, Dumbbell, Calendar, DollarSign, TrendingUp, UserPlus, AlertCircle, Clock } from 'lucide-react'
-import { StatCard } from '@/components/ui/stat-card'
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { LayoutDashboard, Users, CalendarDays, Wallet, AlertTriangle } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { PageHeader, Empty } from '@/components/ui/form'
+import { useSession } from '@/lib/use-session'
+import { brl, isoToManaus, manausToISO, addDays, timeBR, todayISO } from '@/lib/format'
+
+type Appt = { id: string; title: string; start_time: string; students: { full_name: string | null } | null }
 
 export default function AdminDashboard() {
+  const { session, supabase } = useSession()
+  const [d, setD] = useState({ ativos: 0, leads: 0, recebido: 0, atrasado: 0, hoje: [] as Appt[], semana: 0 })
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    (async () => {
+      const t = todayISO()
+      const [st, pay, ap] = await Promise.all([
+        supabase.from('students').select('status'),
+        supabase.from('payments').select('amount, status, due_date, paid_date'),
+        supabase.from('appointments').select('id, title, start_time, students(full_name)').gte('start_time', manausToISO(t, '00:00')).lt('start_time', manausToISO(addDays(t, 7), '00:00')).neq('status', 'cancelled').order('start_time'),
+      ])
+      const s = st.data ?? [], p = pay.data ?? [], a = (ap.data as unknown as Appt[]) ?? []
+      setD({
+        ativos: s.filter((x) => x.status === 'active').length,
+        leads: s.filter((x) => x.status === 'lead').length,
+        recebido: p.filter((x) => x.status === 'paid' && x.paid_date?.startsWith(t.slice(0, 7))).reduce((n, x) => n + Number(x.amount), 0),
+        atrasado: p.filter((x) => x.status === 'pending' && x.due_date < t).reduce((n, x) => n + Number(x.amount), 0),
+        hoje: a.filter((x) => isoToManaus(x.start_time).date === t),
+        semana: a.length,
+      })
+      setReady(true)
+    })()
+  }, [supabase])
+
+  const stats = [
+    { label: 'Alunos ativos', value: d.ativos, icon: Users, href: '/admin/alunos' },
+    { label: 'Novos leads', value: d.leads, icon: Users, href: '/admin/alunos' },
+    { label: 'Recebido no mês', value: brl(d.recebido), icon: Wallet, href: '/admin/financeiro' },
+    { label: 'Em atraso', value: brl(d.atrasado), icon: AlertTriangle, href: '/admin/financeiro' },
+  ]
+
   return (
     <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)]">
-          Bem-vindo, <span className="text-[var(--gold)]">Jorge</span>
-        </h1>
-        <p className="text-sm text-[var(--gray-text)] mt-1">
-          Visão geral da sua plataforma CONQUER
-        </p>
+      <PageHeader icon={LayoutDashboard} title={`Olá${session?.name ? ', ' + session.name.split(' ')[0] : ''}`} subtitle="Resumo da operação" />
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href}><Card hover><div className="flex items-center justify-between"><p className="text-xs uppercase tracking-wider text-[var(--gray-text)]">{s.label}</p><s.icon className="w-5 h-5 text-[var(--gold)]" /></div><p className="text-3xl font-bold mt-3">{ready ? s.value : '…'}</p></Card></Link>
+        ))}
       </div>
-
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard
-          title="Alunos Ativos"
-          value={42}
-          icon={Users}
-          change="+3 este mês"
-          changeType="positive"
-        />
-        <StatCard
-          title="Treinos Criados"
-          value={128}
-          icon={Dumbbell}
-          change="12 esta semana"
-          changeType="neutral"
-        />
-        <StatCard
-          title="Agenda Hoje"
-          value={8}
-          icon={Calendar}
-          change="2 confirmados"
-          changeType="neutral"
-        />
-        <StatCard
-          title="Receita Mensal"
-          value="R$ 12.600"
-          icon={DollarSign}
-          change="+8% vs mês anterior"
-          changeType="positive"
-        />
-      </div>
-
-      {/* Grid de cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Próximos atendimentos */}
-        <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold font-[family-name:var(--font-heading)]">
-              Próximos Atendimentos
-            </h2>
-            <Clock className="w-4 h-4 text-[var(--gold)]" />
-          </div>
-          <div className="space-y-3">
-            {[
-              { time: '08:00', name: 'Carlos Silva', type: 'Treino A — Peito/Tríceps' },
-              { time: '09:00', name: 'Ana Beatriz', type: 'Avaliação Física' },
-              { time: '10:30', name: 'Pedro Henrique', type: 'Treino C — Pernas' },
-              { time: '14:00', name: 'Mariana Costa', type: 'Reavaliação Bioimpedância' },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center gap-4 p-3 bg-[var(--gray-dark)]/50 rounded-lg">
-                <span className="text-sm font-mono text-[var(--gold)] w-14">{item.time}</span>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">{item.name}</p>
-                  <p className="text-xs text-[var(--gray-text)]">{item.type}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        {/* Ações rápidas */}
-        <Card>
-          <h2 className="text-lg font-semibold font-[family-name:var(--font-heading)] mb-4">
-            Ações Rápidas
-          </h2>
-          <div className="space-y-3">
-            {[
-              { icon: UserPlus, label: 'Novo Aluno', color: 'text-[var(--gold)]' },
-              { icon: Dumbbell, label: 'Criar Treino', color: 'text-[var(--gold)]' },
-              { icon: Calendar, label: 'Agendar Sessão', color: 'text-[var(--gold)]' },
-              { icon: TrendingUp, label: 'Nova Avaliação', color: 'text-[var(--gold)]' },
-            ].map((action, i) => (
-              <button
-                key={i}
-                className="flex items-center gap-3 w-full p-3 bg-[var(--gray-dark)]/50 rounded-lg hover:bg-[var(--gold)]/10 hover:border-[var(--gold)]/20 border border-transparent transition-all text-left"
-              >
-                <action.icon className={`w-4 h-4 ${action.color}`} />
-                <span className="text-sm">{action.label}</span>
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        {/* Alertas */}
-        <Card className="lg:col-span-3">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertCircle className="w-4 h-4 text-[var(--warning)]" />
-            <h2 className="text-lg font-semibold font-[family-name:var(--font-heading)]">
-              Atenção
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-[var(--danger)]/10 border border-[var(--danger)]/20 rounded-lg">
-              <p className="text-sm font-medium text-[var(--danger)]">3 pagamentos em atraso</p>
-              <p className="text-xs text-[var(--gray-text)] mt-1">R$ 1.200 pendentes</p>
-            </div>
-            <div className="p-4 bg-[var(--warning)]/10 border border-[var(--warning)]/20 rounded-lg">
-              <p className="text-sm font-medium text-[var(--warning)]">5 avaliações vencendo</p>
-              <p className="text-xs text-[var(--gray-text)] mt-1">Próximos 7 dias</p>
-            </div>
-            <div className="p-4 bg-[var(--success)]/10 border border-[var(--success)]/20 rounded-lg">
-              <p className="text-sm font-medium text-[var(--success)]">2 leads novos</p>
-              <p className="text-xs text-[var(--gray-text)] mt-1">Aguardando contato</p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <Card>
+        <div className="flex items-center justify-between mb-4"><h2 className="font-semibold flex items-center gap-2"><CalendarDays className="w-5 h-5 text-[var(--gold)]" /> Agenda de hoje</h2><Link href="/admin/agenda" className="text-sm text-[var(--gold)] hover:underline">{d.semana} nos próximos 7 dias →</Link></div>
+        {d.hoje.length === 0 ? <Empty>Nenhum compromisso hoje.</Empty> : (
+          <ul className="divide-y divide-[var(--gray-dark)]">{d.hoje.map((a) => (<li key={a.id} className="py-3 flex items-center gap-4 text-sm"><span className="text-[var(--gold)] font-semibold w-14">{timeBR(a.start_time)}</span><span>{a.title}</span><span className="text-[var(--gray-text)]">{a.students?.full_name}</span></li>))}</ul>
+        )}
+      </Card>
     </div>
   )
 }

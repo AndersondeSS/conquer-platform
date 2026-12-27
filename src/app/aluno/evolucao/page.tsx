@@ -1,56 +1,27 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import { TrendingUp } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { StatCard } from '@/components/ui/stat-card'
+import { PageHeader, Empty } from '@/components/ui/form'
+import { EvolutionChart, type Point } from '@/components/admin/evolution-chart'
+import { useStudent } from '@/lib/use-student'
+import { dateBR } from '@/lib/format'
 
-export default function AlunoEvolucaoPage() {
+export default function Evolucao() {
+  const { me, ready, supabase } = useStudent()
+  const [pts, setPts] = useState<Point[]>([])
+  useEffect(() => {
+    if (me) supabase.from('assessments').select('assessment_date, weight, body_fat_pct, lean_mass').eq('student_id', me.id).order('assessment_date').then(({ data }) => setPts((data ?? []).map((r) => ({ date: dateBR(r.assessment_date).slice(0, 5), weight: r.weight, body_fat_pct: r.body_fat_pct, lean_mass: r.lean_mass }))))
+  }, [me, supabase])
+  if (!ready) return <Empty>Carregando...</Empty>
+  const first = pts[0], last = pts[pts.length - 1]
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3">
-          <TrendingUp className="w-6 h-6 text-[var(--gold)]" />
-          Minha Evolução
-        </h1>
-        <p className="text-sm text-[var(--gray-text)] mt-1">Acompanhe seu progresso</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard title="Peso Atual" value="82.5 kg" icon={TrendingUp} change={{ value: -2.3, type: 'positive' }} />
-        <StatCard title="% Gordura" value="18.2%" icon={TrendingUp} change={{ value: -1.8, type: 'positive' }} />
-        <StatCard title="Massa Muscular" value="35.1 kg" icon={TrendingUp} change={{ value: 1.2, type: 'positive' }} />
-        <StatCard title="IMC" value="25.8" icon={TrendingUp} change={{ value: -0.5, type: 'positive' }} />
-      </div>
-
-      <Card>
-        <h2 className="text-lg font-semibold mb-4">Histórico de Medidas</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--gray-dark)]">
-                <th className="pb-3 text-left text-[var(--gray-text)] font-medium">Data</th>
-                <th className="pb-3 text-left text-[var(--gray-text)] font-medium">Peso</th>
-                <th className="pb-3 text-left text-[var(--gray-text)] font-medium">% Gordura</th>
-                <th className="pb-3 text-left text-[var(--gray-text)] font-medium">Massa Muscular</th>
-                <th className="pb-3 text-left text-[var(--gray-text)] font-medium">IMC</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { date: '15/12/2026', weight: '82.5', fat: '18.2%', muscle: '35.1', bmi: '25.8' },
-                { date: '15/11/2026', weight: '84.0', fat: '19.5%', muscle: '34.5', bmi: '26.2' },
-                { date: '15/10/2026', weight: '84.8', fat: '20.0%', muscle: '33.9', bmi: '26.5' },
-              ].map((r, i) => (
-                <tr key={i} className="border-b border-[var(--gray-dark)]/30">
-                  <td className="py-3">{r.date}</td>
-                  <td className="py-3 font-mono">{r.weight} kg</td>
-                  <td className="py-3 font-mono text-[var(--gold)]">{r.fat}</td>
-                  <td className="py-3 font-mono">{r.muscle} kg</td>
-                  <td className="py-3 font-mono">{r.bmi}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <PageHeader icon={TrendingUp} title="Minha Evolução" subtitle="Peso, gordura e massa magra ao longo do tempo" />
+      {first && last && pts.length > 1 && first.weight != null && last.weight != null && (
+        <Card className="mb-4"><p className="text-sm text-[var(--gray-text)]">Variação de peso desde a primeira avaliação</p><p className="text-3xl font-bold text-[var(--gold)]">{(last.weight - first.weight > 0 ? '+' : '') + (last.weight - first.weight).toFixed(1)} kg</p></Card>)}
+      <Card><EvolutionChart data={pts} /></Card>
     </div>
   )
 }

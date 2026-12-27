@@ -1,51 +1,42 @@
+'use client'
+
+import { useState } from 'react'
 import { User } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
+import { useStudent } from '@/lib/use-student'
 
-export default function AlunoPerfilPage() {
+export default function Perfil() {
+  const { me, ready, supabase } = useStudent()
+  const [msg, setMsg] = useState<{ t: 'ok' | 'erro'; m: string } | null>(null)
+  if (!ready) return <Empty>Carregando...</Empty>
+
+  async function changePass(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const p = String(new FormData(e.currentTarget).get('p'))
+    if (p.length < 8) return setMsg({ t: 'erro', m: 'Mínimo de 8 caracteres.' })
+    const { error } = await supabase.auth.updateUser({ password: p })
+    setMsg(error ? { t: 'erro', m: 'Não foi possível alterar a senha.' } : { t: 'ok', m: 'Senha alterada.' })
+    e.currentTarget.reset()
+  }
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3">
-          <User className="w-6 h-6 text-[var(--gold)]" />
-          Meu Perfil
-        </h1>
-      </div>
-
-      <div className="max-w-2xl space-y-6">
-        <Card>
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-20 h-20 rounded-full bg-[var(--gold)]/20 flex items-center justify-center text-[var(--gold)] font-bold text-2xl">CS</div>
-            <div>
-              <h2 className="text-lg font-bold">Carlos Silva</h2>
-              <p className="text-sm text-[var(--gold)]">Aluno Premium</p>
-              <p className="text-xs text-[var(--gray-text)]">Desde Outubro 2026</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-[var(--gray-text)] mb-1">Email</label>
-              <input type="email" defaultValue="carlos@email.com" className="w-full bg-[var(--graphite)] border border-[var(--gray-dark)] text-white rounded-lg px-4 py-3 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--gray-text)] mb-1">Telefone</label>
-              <input type="tel" defaultValue="(92) 99999-1234" className="w-full bg-[var(--graphite)] border border-[var(--gray-dark)] text-white rounded-lg px-4 py-3 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--gray-text)] mb-1">Data de Nascimento</label>
-              <input type="text" defaultValue="15/03/1995" className="w-full bg-[var(--graphite)] border border-[var(--gray-dark)] text-white rounded-lg px-4 py-3 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--gray-text)] mb-1">Objetivo</label>
-              <input type="text" defaultValue="Hipertrofia" className="w-full bg-[var(--graphite)] border border-[var(--gray-dark)] text-white rounded-lg px-4 py-3 text-sm" />
-            </div>
-          </div>
-        </Card>
-
-        <div className="flex justify-end">
-          <Button>Salvar Alterações</Button>
-        </div>
-      </div>
+    <div className="max-w-xl">
+      <PageHeader icon={User} title="Meu Perfil" />
+      <Card className="mb-4 space-y-2 text-sm">
+        <p><span className="text-[var(--gray-text)]">Nome:</span> {me?.full_name ?? '—'}</p>
+        <p><span className="text-[var(--gray-text)]">E-mail:</span> {me?.email ?? '—'}</p>
+        <p><span className="text-[var(--gray-text)]">Telefone:</span> {me?.phone ?? '—'}</p>
+        <p><span className="text-[var(--gray-text)]">Objetivo:</span> {me?.goal ?? '—'}</p>
+        <p><span className="text-[var(--gray-text)]">Plano:</span> {me?.plans?.name ?? '—'}</p>
+      </Card>
+      <Card>
+        <form onSubmit={changePass} className="space-y-4">
+          <Field label="Nova senha"><input name="p" type="password" className={inputCls} /></Field>
+          {msg && <Notice type={msg.t}>{msg.m}</Notice>}
+          <Button type="submit">Alterar senha</Button>
+        </form>
+      </Card>
     </div>
   )
 }
