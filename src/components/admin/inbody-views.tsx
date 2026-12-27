@@ -17,18 +17,18 @@ const GROUPS = [
 const sorted = (rows: Assessment[]) => [...rows].sort((a, b) => a.assessment_date.localeCompare(b.assessment_date))
 
 /** Laudo de uma avaliação, no formato do InBody */
-export function InBodyReport({ a }: { a: Assessment }) {
+export function InBodyReport({ a, skipHead = false }: { a: Assessment; skipHead?: boolean }) {
   const ib = a.inbody
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--gray-text)]">
+      {!skipHead && <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--gray-text)]">
         <span>Data: <b className="text-[var(--white)]">{dateBR(a.assessment_date)}</b></span>
         {a.height != null && <span>Altura: <b className="text-[var(--white)]">{a.height} cm</b></span>}
         {ib?.age != null && <span>Idade: <b className="text-[var(--white)]">{ib.age}</b></span>}
         {ib?.sex && <span>Sexo: <b className="text-[var(--white)]">{ib.sex === 'F' ? 'Feminino' : 'Masculino'}</b></span>}
         {ib?.exam_id && <span>ID: <b className="text-[var(--white)]">{ib.exam_id}</b></span>}
-      </div>
-      {ib?.score != null && <div className="rounded-xl bg-black/40 p-4 text-center"><p className="text-xs uppercase tracking-wider text-[var(--gray-text)]">Pontuação InBody</p><p className="text-4xl font-bold text-[var(--gold)]">{ib.score}<span className="text-lg text-[var(--gray-text)]"> /100</span></p></div>}
+      </div>}
+      {!skipHead && ib?.score != null && <div className="rounded-xl bg-black/40 p-4 text-center"><p className="text-xs uppercase tracking-wider text-[var(--gray-text)]">Pontuação InBody</p><p className="text-4xl font-bold text-[var(--gold)]">{ib.score}<span className="text-lg text-[var(--gray-text)]"> /100</span></p></div>}
       {GROUPS.map((g) => {
         const items = g.keys.map(metricDef).filter((m) => val(a, m.key) != null && m.key !== 'score')
         if (!items.length) return null

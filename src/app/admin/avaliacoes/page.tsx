@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { InBodyForm } from '@/components/admin/inbody-form'
 import { CompareTable, InBodyReport, MetricChart } from '@/components/admin/inbody-views'
-import { SegmentComparison3D } from '@/components/avaliacoes/SegmentComparison3D'
+import { FichaAvaliacao } from '@/components/avaliacoes/FichaAvaliacao'
 import { useSession } from '@/lib/use-session'
 import { calc, MEASURES, num } from '@/lib/assessment'
 import { Assessment, fmt, fromForm, toForm } from '@/lib/inbody'
@@ -29,6 +29,7 @@ export default function AvaliacoesPage() {
   const [viewImg, setViewImg] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
+  const [tab, setTab] = useState<'ficha' | 'evolucao' | 'historico'>('ficha')
 
   useEffect(() => { supabase.from('students').select('id, full_name, gender').order('full_name').then(({ data }) => { setStudents((data as Stu[]) ?? []); if (data?.[0]) setSel((s) => s || data[0].id) }) }, [supabase])
   const load = useCallback(async () => {
@@ -114,11 +115,14 @@ export default function AvaliacoesPage() {
       </select>
 
       {sel && (<div className="space-y-6">
-        <SegmentoAluno rows={rows} gender={students.find((x) => x.id === sel)?.gender} supabase={supabase} studentId={sel}
-          onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />
-        <MetricChart rows={rows} />
-        <CompareTable key={rows.length + sel} rows={rows} />
-        <Card className="!p-0 overflow-hidden">
+        <div className="flex gap-1 rounded-xl bg-black/40 p-1 w-fit" role="tablist">
+          {([['ficha', 'Ficha da avaliação'], ['evolucao', 'Evolução e comparação'], ['historico', 'Histórico']] as const).map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)] hover:text-white'}`}>{l}</button>))}
+        </div>
+        {tab === 'ficha' && <FichaAvaliacao rows={rows} gender={students.find((x) => x.id === sel)?.gender}
+          onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />}
+        {tab === 'evolucao' && <><MetricChart rows={rows} /><CompareTable key={rows.length + sel} rows={rows} /></>}
+        {tab === 'historico' && <Card className="!p-0 overflow-hidden">
           {rows.length === 0 ? <Empty>Nenhuma avaliação deste aluno.</Empty> : (
             <div className="overflow-x-auto"><table className="w-full text-sm">
               <thead><tr className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] border-b border-[var(--gray-dark)]"><th className="px-5 py-3">Data</th><th className="px-5 py-3">Tipo</th><th className="px-5 py-3">Peso</th><th className="px-5 py-3">IMC</th><th className="px-5 py-3">% Gord.</th><th className="px-5 py-3">M. muscular</th><th className="px-5 py-3">M. gorda</th><th /></tr></thead>
@@ -132,7 +136,7 @@ export default function AvaliacoesPage() {
                     <button title="Excluir" onClick={() => remove(a)} className="p-2 text-[var(--gray-text)] hover:text-red-400"><Trash2 className="w-4 h-4" /></button></div></td>
                 </tr>))}</tbody>
             </table></div>)}
-        </Card>
+        </Card>}
       </div>)}
 
       <Modal wide open={mode != null} onClose={() => setMode(null)} title={`${editing ? 'Editar' : 'Nova'} avaliação ${mode === 'inbody' ? 'InBody' : 'simples'}`}>
@@ -160,37 +164,9 @@ export default function AvaliacoesPage() {
       </Modal>
 
       <Modal wide open={view != null} onClose={() => setView(null)} title={view ? `Avaliação de ${dateBR(view.assessment_date)}` : ''}>
-        {view && <div className="space-y-6">
-          {view.inbody && (view.inbody.seg_lean || view.inbody.seg_fat)
-            ? <SegmentComparison3D a={view} previous={[...rows].reverse().find((r) => r.assessment_date < view.assessment_date && r.inbody?.seg_lean) ?? null} studentGender={students.find((x) => x.id === sel)?.gender} reportUrl={viewImg}
-                onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />
-            : viewImg && <a href={viewImg} target="_blank" rel="noreferrer" className="block text-sm text-[var(--gold)] hover:underline">Abrir imagem original do laudo →</a>}
-          <InBodyReport a={view} /></div>}
+        {view && <div className="space-y-6">{viewImg && <a href={viewImg} target="_blank" rel="noreferrer" className="block text-sm text-[var(--gold)] hover:underline">Abrir imagem original do laudo →</a>}<InBodyReport a={view} /></div>}
       </Modal>
     </div>
   )
 }
 
-/** Análise segmentar 3D direto na tela (escolhe a avaliação; usa a anterior para a variação) */
-function SegmentoAluno({ rows, gender, supabase, studentId, onSaveSex }: { rows: Assessment[]; gender?: string | null; supabase: ReturnType<typeof useSession>['supabase']; studentId: string; onSaveSex: (s: 'female' | 'male') => Promise<void> }) {
-  const withSeg = useMemo(() => [...rows].filter((r) => r.inbody?.seg_lean || r.inbody?.seg_fat).reverse(), [rows])
-  const [id, setId] = useState('')
-  const [img, setImg] = useState<string | null>(null)
-  const cur = withSeg.find((r) => r.id === id) ?? withSeg[0]
-  useEffect(() => { setId('') }, [studentId])
-  useEffect(() => {
-    setImg(null)
-    if (cur?.report_path) supabase.storage.from('assessment-reports').createSignedUrl(cur.report_path, 600).then(({ data }) => setImg(data?.signedUrl ?? null))
-  }, [cur, supabase])
-  if (!cur) return null
-  const prev = withSeg.find((r) => r.assessment_date < cur.assessment_date) ?? null
-  return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="font-semibold">Análise segmentar</h2>
-        <select value={cur.id} onChange={(e) => setId(e.target.value)} className={inputCls + ' sm:w-48 !py-2'}>{withSeg.map((r) => <option key={r.id} value={r.id}>{dateBR(r.assessment_date)}</option>)}</select>
-      </div>
-      <SegmentComparison3D a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} />
-    </Card>
-  )
-}
