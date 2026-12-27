@@ -18,7 +18,7 @@ export async function api(path: string, body: unknown) {
 export function AccessModal({ c, onClose }: { c: Credentials | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   if (!c) return null
-  const text = `Olá, ${c.name.split(' ')[0]}! Seu acesso ao sistema CONQUER foi criado.\n\nEndereço: ${SITE}/login\nE-mail: ${c.email}\nSenha temporária: ${c.password}\n\nAo entrar, troque a senha em "Meu Perfil".`
+  const text = `Olá, ${c.name.split(' ')[0]}! Seu acesso ao sistema CONQUER FIT foi criado.\n\nEndereço: ${SITE}/login\nE-mail: ${c.email}\nSenha temporária: ${c.password}\n\nAo entrar, troque a senha em "Meu Perfil".`
   const wa = c.phone ? `https://wa.me/55${c.phone.replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent(text)}` : null
   return (
     <Modal open onClose={onClose} title={c.title ?? 'Acesso criado'}>

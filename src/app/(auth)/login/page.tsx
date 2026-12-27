@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Logo } from '@/components/shared/logo'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -59,7 +60,7 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="text-center mb-10">
           <h1 className="text-3xl font-bold font-[family-name:var(--font-heading)] tracking-[0.3em]">
-            <span className="text-[var(--gold)]">CON</span>QUER
+            <Logo className="text-inherit" />
           </h1>
           <p className="text-sm text-[var(--gray-text)] mt-2">
             Plataforma Fitness by Jorge Hudson

@@ -30,7 +30,7 @@ export function SystemVideoBanner({ title, subtitle }: { title: string; subtitle
     <div className="relative rounded-2xl overflow-hidden h-40 sm:h-56 mb-6 border border-[var(--gray-dark)] bg-black">
       <BackgroundVideo v={v} />
       <div className="relative z-10 h-full flex flex-col justify-end p-5 sm:p-8">
-        <p className="text-xs uppercase tracking-[0.3em] text-[var(--gold)]">CONQUER</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-[var(--gold)]">CONQUER FIT</p>
         <h2 className="text-2xl sm:text-4xl font-extrabold font-[family-name:var(--font-heading)] uppercase leading-tight">{title}</h2>
         {subtitle && <p className="text-sm text-white/80 mt-1">{subtitle}</p>}
       </div>

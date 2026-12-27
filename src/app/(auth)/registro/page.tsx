@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Logo } from '@/components/shared/logo'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Field, Notice, inputCls } from '@/components/ui/form'
@@ -33,7 +34,7 @@ export default function RegistroPage() {
     <div className="min-h-screen bg-[var(--black)] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="font-[family-name:var(--font-heading)] text-3xl font-bold"><span className="text-[var(--gold)]">CONQUER</span></h1>
+          <h1 className="font-[family-name:var(--font-heading)] text-3xl font-bold"><Logo className="text-3xl" /></h1>
           <p className="text-[var(--gray-text)] text-sm mt-2">Crie sua conta de aluno</p>
         </div>
         <div className="bg-[var(--graphite)] border border-[var(--gray-dark)] rounded-2xl p-8">

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Logo } from '@/components/shared/logo'
 import { usePathname, useRouter } from 'next/navigation'
 import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
@@ -35,7 +36,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
       {/* Mobile header */}
       <div className="lg:hidden flex items-center justify-between p-4 border-b border-[var(--gray-dark)]">
         <Link href="/aluno/treinos" className="font-[family-name:var(--font-heading)] font-bold text-lg">
-          <span className="text-[var(--gold)]">CONQUER</span>
+          <Logo className="text-inherit" />
         </Link>
         <button onClick={() => setOpen(!open)}>
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -46,7 +47,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
       <aside className={`fixed top-0 left-0 h-full w-64 bg-[var(--graphite)] border-r border-[var(--gray-dark)] z-40 transform transition-transform lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="p-6 border-b border-[var(--gray-dark)]">
           <Link href="/aluno/treinos" className="font-[family-name:var(--font-heading)] font-bold text-xl">
-            <span className="text-[var(--gold)]">CONQUER</span>
+            <Logo className="text-inherit" />
           </Link>
           <p className="text-xs text-[var(--gray-text)] mt-1">Portal do Aluno</p>
         </div>

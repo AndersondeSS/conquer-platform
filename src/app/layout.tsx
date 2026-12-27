@@ -3,9 +3,9 @@ import './globals.css'
 import { getSiteSettings } from '@/lib/get-site-settings'
 
 export const metadata: Metadata = {
-  title: 'CONQUER | Personal Trainer Jorge Hudson',
+  title: 'CONQUER FIT | Personal Trainer Jorge Hudson',
   description: 'Plataforma fitness completa para treinos, avaliações e acompanhamento personalizado.',
-  keywords: ['personal trainer', 'fitness', 'treino', 'Manaus', 'Jorge Hudson', 'CONQUER'],
+  keywords: ['personal trainer', 'fitness', 'treino', 'Manaus', 'Jorge Hudson', 'CONQUER FIT'],
 }
 
 export default async function RootLayout({

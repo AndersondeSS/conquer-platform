@@ -5,7 +5,7 @@ export type Mentoria = { enabled: boolean; platform: string; link: string; durat
 export type Focus = { x: number; y: number; zoom: number }
 export type FocusMap = Record<string, Focus>
 
-export const DEFAULT_CONTACT: Contact = { org_name: 'CONQUER — Personal Training', whatsapp: '5592984587740', instagram: 'j0rgehudson', youtube: '', tiktok: '', email: '', address: 'Manaus - AM' }
+export const DEFAULT_CONTACT: Contact = { org_name: 'CONQUER FIT — Personal Training', whatsapp: '5592984587740', instagram: 'j0rgehudson', youtube: '', tiktok: '', email: '', address: 'Manaus - AM' }
 export const DEFAULT_THEME: Theme = { accent: '#C6A45C', accent_light: '#E0C78F', ui: 'classic', scheme: 'dark' }
 export const DEFAULT_FEATURES: Features = { gallery: true, plans: true, whatsapp_float: true }
 export const DEFAULT_MENTORIA: Mentoria = { enabled: true, platform: 'google-meet', link: '', duration: '60', price: '' }

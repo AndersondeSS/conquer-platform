@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Logo } from '@/components/shared/logo'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -72,7 +73,7 @@ export function AdminSidebar() {
         {/* Logo */}
         <div className="p-6 border-b border-[var(--gray-dark)]">
           <h1 className="text-xl font-bold font-[family-name:var(--font-heading)] tracking-widest">
-            <span className="text-[var(--gold)]">CON</span>QUER
+            <Logo className="text-inherit" />
           </h1>
           <p className="text-xs text-[var(--gray-text)] mt-1">Painel Administrativo</p>
         </div>

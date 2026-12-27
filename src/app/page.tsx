@@ -1,10 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, Shield, Smartphone, ChevronRight, MessageCircle } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, PlayCircle, Smartphone, ArrowRight, MessageCircle, Check, ScanLine, Flame } from 'lucide-react'
 import { getSitePhotos } from '@/lib/get-site-photos'
 import { getSiteSettings } from '@/lib/get-site-settings'
 import { BackgroundVideo } from '@/components/shared/background-video'
+import { Logo } from '@/components/shared/logo'
 import { waLink, igUrl, handle, focusStyle, defaultFocus } from '@/lib/site-config'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
 
@@ -19,37 +19,21 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 
 const features = [
-  {
-    icon: Dumbbell,
-    title: 'Treinos Personalizados',
-    description: 'Programas individuais com splits A/B/C/D/E, controle de cargas e progressão semanal.',
-  },
-  {
-    icon: ClipboardCheck,
-    title: 'Avaliação Física Completa',
-    description: 'Bioimpedância, dobras cutâneas, medidas corporais e análise de composição.',
-  },
-  {
-    icon: TrendingUp,
-    title: 'Acompanhamento de Evolução',
-    description: 'Gráficos, comparativos e indicadores de progresso em tempo real.',
-  },
-  {
-    icon: Calendar,
-    title: 'Agenda Inteligente',
-    description: 'Horários organizados, confirmação de sessão e lembretes automáticos.',
-  },
-  {
-    icon: Shield,
-    title: 'Portal do Aluno',
-    description: 'Acesso exclusivo ao treino do dia, histórico de avaliações e evolução.',
-  },
-  {
-    icon: Smartphone,
-    title: 'Acesso Mobile',
-    description: 'Plataforma 100% responsiva, acesse de qualquer dispositivo, em qualquer lugar.',
-  },
+  { icon: Dumbbell, title: 'Treinos sob medida', description: 'Fichas A/B/C/D/E com séries, cargas e descanso, montadas para o seu objetivo e ajustadas a cada semana.' },
+  { icon: PlayCircle, title: 'Vídeo de cada exercício', description: 'Veja como executar cada movimento direto no treino, com instruções passo a passo do seu personal.' },
+  { icon: ScanLine, title: 'Avaliação InBody automática', description: 'Envie o laudo em foto ou PDF e o sistema lê, lança todos os dados e compara com as avaliações anteriores.' },
+  { icon: TrendingUp, title: 'Evolução em gráficos', description: 'Peso, gordura, massa muscular e medidas em gráficos claros, para ver o resultado acontecendo.' },
+  { icon: Calendar, title: 'Agenda e frequência', description: 'Horários organizados, sessões confirmadas e a sua semana de treinos marcada dia a dia.' },
+  { icon: Smartphone, title: 'Tudo no celular', description: 'Portal do aluno com treino do dia, fotos de progresso, arquivos e faturas, em qualquer lugar.' },
 ]
+
+const steps = [
+  { n: '01', title: 'Avaliação completa', text: 'Bioimpedância InBody, medidas e fotos para saber exatamente de onde você parte.' },
+  { n: '02', title: 'Treino feito para você', text: 'Programação individual com vídeos de execução e carga registrada a cada treino.' },
+  { n: '03', title: 'Evolução comprovada', text: 'Reavaliações comparadas lado a lado, com gráficos e feedback direto do Jorge.' },
+]
+
+const marquee = ['Treinos personalizados', 'Avaliação InBody', 'Evolução em gráficos', 'Vídeos de exercícios', 'Agenda', 'Portal do aluno', 'Resultados reais']
 
 export default async function HomePage() {
   const photos = await getSitePhotos()
@@ -62,189 +46,132 @@ export default async function HomePage() {
     alt: PHOTO_SLOTS.find((s) => s.key === k)!.alt,
   }))
 
+  const pill = 'inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold uppercase tracking-wide transition-all hover:-translate-y-0.5'
+
   return (
-    <div className="min-h-screen bg-[var(--black)]">
+    <div className="min-h-screen bg-[var(--black)] text-[var(--white)] overflow-x-hidden">
       {/* Navbar */}
-      <nav className="fixed top-0 w-full z-50 bg-[var(--black)]/90 backdrop-blur-lg border-b border-[var(--gray-dark)]/50">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold font-[family-name:var(--font-heading)] tracking-[0.3em]">
-            <span className="text-[var(--gold)]">CON</span>QUER
-          </h1>
-          <div className="flex items-center gap-4">
-            <a
-              href={IG}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"
-            >
-              <InstagramIcon className="w-5 h-5" />
-            </a>
-            <Link href="/login">
-              <Button size="sm" className="rounded-lg">Entrar</Button>
-            </Link>
+      <nav className="fixed top-0 w-full z-50 backdrop-blur-xl bg-[var(--black)]/80 border-b border-[var(--gray-dark)]/60">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <Link href="/" aria-label="CONQUER FIT"><Logo className="text-xl" /></Link>
+          <div className="hidden md:flex items-center gap-8 text-xs font-bold uppercase tracking-wider text-[var(--gray-text)]">
+            <a href="#funcionalidades" className="hover:text-[var(--white)] transition-colors">Funcionalidades</a>
+            <a href="#como-funciona" className="hover:text-[var(--white)] transition-colors">Como funciona</a>
+            <a href="#sobre" className="hover:text-[var(--white)] transition-colors">Sobre</a>
+            {flags.gallery && <a href="#resultados" className="hover:text-[var(--white)] transition-colors">Resultados</a>}
+          </div>
+          <div className="flex items-center gap-3">
+            <a href={IG} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hidden sm:block text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"><InstagramIcon className="w-5 h-5" /></a>
+            <Link href="/login" className="rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wide border border-[var(--gray-dark)] hover:border-[var(--gold)] transition-colors">Entrar</Link>
+            <a href={WA} target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wide bg-[var(--gold)] text-black hover:brightness-105 transition">Agendar</a>
           </div>
         </div>
       </nav>
 
-      {/* Hero: texto + foto do Jorge inteira (funciona com foto vertical ou horizontal) */}
-      <section className="relative min-h-screen flex items-center pt-24 pb-16 overflow-hidden">
-        <div className="absolute inset-0">
-          <Image src={photos.hero} alt="" fill sizes="100vw" className="object-cover object-top blur-3xl scale-125 opacity-25" aria-hidden />
+      {/* Hero */}
+      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-28 overflow-hidden">
+        <div className="absolute inset-0" aria-hidden>
+          <div className="absolute inset-0" style={{ background: 'radial-gradient(900px 520px at 78% 8%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%), radial-gradient(700px 420px at 0% 100%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 70%)' }} />
           <BackgroundVideo v={heroVideo.site} />
-          <div className="absolute inset-0 bg-gradient-to-b from-[var(--black)]/70 via-[var(--black)]/60 to-[var(--black)]" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="order-2 lg:order-1">
-            <p className="text-[var(--gold)] text-sm uppercase tracking-[0.4em] mb-4 font-semibold">
-              Personal Trainer Jorge Hudson
+        <div className="relative z-10 max-w-7xl mx-auto px-6 grid lg:grid-cols-[1.05fr_0.95fr] gap-14 items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/50 bg-[var(--gold)]/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--gold)] mb-6">
+              <Flame className="w-3.5 h-3.5" /> Personal Trainer Jorge Hudson
+            </span>
+            <h1 className="text-[2.6rem] sm:text-6xl xl:text-7xl font-black uppercase leading-[0.98] tracking-tight font-[family-name:var(--font-heading)] mb-6">
+              Treine, meça e <span className="text-[var(--gold)]">evolua</span> com quem entende do assunto
+            </h1>
+            <p className="text-lg max-w-xl mb-9 leading-relaxed text-[var(--gray-text)]">
+              A plataforma CONQUER FIT reúne treino personalizado, avaliação InBody e acompanhamento da sua evolução em um só lugar. Manaus, Amazonas.
             </p>
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold font-[family-name:var(--font-heading)] leading-tight mb-6">
-              TRANSFORME SEU
-              <br />
-              <span className="text-[var(--gold)]">CORPO</span> E SUA{' '}
-              <span className="text-[var(--gold)]">MENTE</span>
-            </h2>
-            <p className="text-lg text-gray-300 max-w-xl mb-10 leading-relaxed">
-              Treinos personalizados, acompanhamento profissional e tecnologia de ponta
-              para você conquistar seus objetivos. Manaus, Amazonas.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <a href={WA} target="_blank" rel="noopener noreferrer">
-                <Button size="lg" className="rounded-lg gap-2 w-full sm:w-auto">
-                  <MessageCircle className="w-5 h-5" />
-                  Agende sua Avaliação
-                </Button>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <a href={WA} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--gold)] text-black shadow-[0_10px_30px_color-mix(in_srgb,var(--gold)_35%,transparent)]`}>
+                <MessageCircle className="w-5 h-5" /> Agende sua avaliação
               </a>
-              <Link href="/login">
-                <Button variant="secondary" size="lg" className="rounded-lg gap-2 w-full sm:w-auto">
-                  Acessar Plataforma
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
+              <Link href="/login" className={`${pill} border-2 border-[var(--white)]/80 hover:bg-[var(--white)] hover:text-[var(--black)]`}>
+                Acessar plataforma <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-          </div>
-
-          <div className="order-1 lg:order-2 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden border-2 border-[var(--gold)]/40 shadow-[0_0_80px_rgba(198,164,92,0.15)]">
-              <Image
-                src={photos.hero}
-                alt="Jorge Hudson — Personal Trainer CONQUER"
-                fill
-                sizes="(min-width: 1024px) 448px, 90vw"
-                className="object-cover"
-                style={focusStyle(focus.hero ?? defaultFocus('hero'))}
-                priority
-              />
-              <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[var(--black)]/70 to-transparent" />
+            <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--gray-text)]">
+              {['Treino com vídeo', 'Laudo InBody lido automaticamente', 'Evolução em gráficos'].map((t) => (
+                <span key={t} className="inline-flex items-center gap-2"><Check className="w-4 h-4 text-[var(--gold)]" />{t}</span>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Sobre Jorge */}
-      <section className="py-24 px-6">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <div className="relative aspect-square max-w-md mx-auto lg:mx-0 rounded-2xl overflow-hidden border-2 border-[var(--gold)]/20">
-            <Image
-              src={photos.perfil}
-              alt="Jorge Hudson — Personal Trainer"
-              fill
-              className="object-cover"
-              style={focusStyle(focus.perfil ?? defaultFocus('perfil'))}
-            />
-          </div>
-          <div>
-            <p className="text-[var(--gold)] text-sm uppercase tracking-[0.3em] mb-3">Sobre</p>
-            <h3 className="text-3xl md:text-4xl font-bold font-[family-name:var(--font-heading)] mb-6">
-              Jorge Hudson <span className="text-[var(--gold)]">Lira dos Santos</span>
-            </h3>
-            <div className="space-y-4 text-[var(--gray-text)] leading-relaxed">
-              <p>
-                Personal Trainer certificado em Manaus, Amazonas, com vasta experiência em
-                musculação, hipertrofia e transformação corporal. Fundador da metodologia CONQUER.
-              </p>
-              <p>
-                Com uma abordagem personalizada e baseada em evidências, Jorge já ajudou centenas
-                de alunos a alcançarem seus objetivos — desde iniciantes até atletas de competição.
-              </p>
-              <p>
-                Especialista em programação de treinos com periodização, avaliação física completa
-                com bioimpedância e acompanhamento nutricional integrado.
-              </p>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <a href={WA} target="_blank" rel="noopener noreferrer">
-                <Button className="rounded-lg gap-2">
-                  <MessageCircle className="w-4 h-4" />
-                  Fale Comigo
-                </Button>
-              </a>
-              <a
-                href={IG}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="secondary" className="rounded-lg gap-2">
-                  <InstagramIcon className="w-4 h-4" />
-                  @{handle(contact.instagram)}
-                </Button>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {flags.gallery && (<>
-      {/* Galeria */}
-      <section className="py-24 px-6 bg-[var(--graphite)]/30">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <p className="text-[var(--gold)] text-sm uppercase tracking-[0.3em] mb-3">Galeria</p>
-            <h3 className="text-3xl md:text-4xl font-bold font-[family-name:var(--font-heading)]">
-              Treino, Disciplina e <span className="text-[var(--gold)]">Resultados</span>
-            </h3>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {gallery.map((img, i) => (
-              <div
-                key={i}
-                className="relative aspect-[3/4] rounded-xl overflow-hidden border border-[var(--gray-dark)] hover:border-[var(--gold)]/40 transition-all duration-300 group"
-              >
-                <Image
-                  src={img.src}
-                  alt={img.alt}
-                  fill
-                  className="object-cover"
-                  style={focusStyle(focus[img.key] ?? defaultFocus(img.key))}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          {/* Colagem de fotos (estilo everfit) */}
+          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+            <div className="grid grid-cols-[1fr_0.62fr] gap-4 items-start">
+              <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10">
+                <Image src={photos.hero} alt="Jorge Hudson — Personal Trainer CONQUER FIT" fill priority sizes="(min-width: 1024px) 30vw, 60vw" className="object-cover" style={focusStyle(focus.hero ?? defaultFocus('hero'))} />
               </div>
-            ))}
+              <div className="space-y-4 pt-10">
+                {(['galeria1', 'perfil'] as const).map((k) => (
+                  <div key={k} className="relative aspect-square rounded-[1.5rem] overflow-hidden shadow-xl ring-1 ring-black/10">
+                    <Image src={photos[k]} alt="" fill sizes="(min-width: 1024px) 18vw, 35vw" className="object-cover" style={focusStyle(focus[k] ?? defaultFocus(k))} />
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* cartões flutuantes */}
+            <div className="absolute -left-3 sm:-left-8 bottom-10 rounded-2xl bg-[var(--graphite)] border border-[var(--gray-dark)] shadow-2xl px-4 py-3 flex items-center gap-3 animate-[floaty_6s_ease-in-out_infinite]">
+              <span className="w-10 h-10 rounded-full bg-[var(--gold)] text-black flex items-center justify-center"><Check className="w-5 h-5" /></span>
+              <div><p className="text-sm font-bold leading-tight">Treino concluído</p><p className="text-xs text-[var(--gray-text)]">Feedback enviado ao personal</p></div>
+            </div>
+            <div className="absolute -right-2 sm:-right-6 top-6 rounded-2xl bg-[var(--graphite)] border border-[var(--gray-dark)] shadow-2xl px-4 py-3 flex items-center gap-3 animate-[floaty_7s_ease-in-out_infinite_1s]">
+              <span className="w-10 h-10 rounded-full bg-[var(--gold)]/20 text-[var(--gold)] flex items-center justify-center"><TrendingUp className="w-5 h-5" /></span>
+              <div><p className="text-sm font-bold leading-tight">Evolução</p><p className="text-xs text-[var(--gray-text)]">Comparativo InBody</p></div>
+            </div>
           </div>
         </div>
       </section>
-      </>)}
 
-      {/* Features */}
+      {/* Faixa em movimento */}
+      <div className="border-y border-[var(--gray-dark)] bg-[var(--gold)] text-black overflow-hidden py-4" aria-hidden>
+        <div className="flex w-max animate-[marquee_32s_linear_infinite] whitespace-nowrap">
+          {[0, 1].map((r) => (
+            <div key={r} className="flex items-center">
+              {marquee.map((m) => (<span key={m + r} className="mx-6 text-lg sm:text-2xl font-black uppercase tracking-tight font-[family-name:var(--font-heading)] flex items-center gap-12">{m}<span className="text-base">✦</span></span>))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Tudo em um só lugar */}
       <section className="py-24 px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <p className="text-[var(--gold)] text-sm uppercase tracking-[0.3em] mb-3">Funcionalidades</p>
-            <h3 className="text-3xl md:text-4xl font-bold font-[family-name:var(--font-heading)]">
-              Tudo que Você Precisa em Um Só Lugar
-            </h3>
+          <h2 className="text-4xl md:text-6xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] max-w-4xl mb-14">
+            Todo o seu acompanhamento <span className="text-[var(--gold)]">em um só lugar</span>
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="rounded-[2rem] bg-[var(--graphite)] border border-[var(--gray-dark)] p-8 lg:p-10">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Para o aluno</span>
+              <h3 className="text-2xl lg:text-3xl font-black uppercase mt-2 mb-2 font-[family-name:var(--font-heading)]">Seu treino, na palma da mão</h3>
+              <p className="text-[var(--gray-text)] mb-6">Um app simples para treinar e acompanhar o próprio progresso.</p>
+              <ul className="space-y-3">{['Treino do dia com vídeo de cada exercício', 'Registro de cargas e feedback do treino', 'Fotos de progresso e arquivos do personal', 'Avaliações e gráficos de evolução'].map((t) => <li key={t} className="flex items-start gap-3"><span className="mt-0.5 w-5 h-5 rounded-full bg-[var(--gold)] text-black flex items-center justify-center shrink-0"><Check className="w-3 h-3" /></span>{t}</li>)}</ul>
+            </div>
+            <div className="rounded-[2rem] bg-[var(--gold)] text-black p-8 lg:p-10">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] opacity-70">Para o personal</span>
+              <h3 className="text-2xl lg:text-3xl font-black uppercase mt-2 mb-2 font-[family-name:var(--font-heading)]">Gestão sem planilha</h3>
+              <p className="opacity-80 mb-6">Alunos, treinos, avaliações, agenda e financeiro no mesmo painel.</p>
+              <ul className="space-y-3">{['Cadastro de alunos e acessos em poucos cliques', 'Biblioteca de exercícios com vídeos', 'Laudo InBody lido e lançado automaticamente', 'Agenda, cobranças e acompanhamento dos treinos'].map((t) => <li key={t} className="flex items-start gap-3"><span className="mt-0.5 w-5 h-5 rounded-full bg-black text-[var(--gold)] flex items-center justify-center shrink-0"><Check className="w-3 h-3" /></span>{t}</li>)}</ul>
+            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((f, i) => (
-              <div
-                key={i}
-                className="bg-[var(--graphite)] rounded-xl border border-[var(--gray-dark)] p-8 hover:border-[var(--gold)]/30 hover:shadow-[0_0_30px_rgba(198,164,92,0.05)] transition-all duration-300 group"
-              >
-                <div className="p-3 bg-[var(--gold)]/10 rounded-lg w-fit mb-5 group-hover:bg-[var(--gold)]/20 transition-colors">
-                  <f.icon className="w-6 h-6 text-[var(--gold)]" />
-                </div>
-                <h4 className="text-lg font-semibold font-[family-name:var(--font-heading)] mb-3">{f.title}</h4>
+        </div>
+      </section>
+
+      {/* Funcionalidades */}
+      <section id="funcionalidades" className="py-24 px-6 bg-[var(--graphite)]/40">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Funcionalidades</p>
+          <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-14 max-w-3xl">Tudo o que você precisa para evoluir</h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {features.map((f) => (
+              <div key={f.title} className="group rounded-[1.75rem] bg-[var(--graphite)] border border-[var(--gray-dark)] p-8 hover:-translate-y-1 hover:border-[var(--gold)] transition-all duration-300">
+                <span className="w-12 h-12 rounded-2xl bg-[var(--gold)] text-black flex items-center justify-center mb-6"><f.icon className="w-6 h-6" /></span>
+                <h3 className="text-xl font-black uppercase leading-tight mb-3 font-[family-name:var(--font-heading)]">{f.title}</h3>
                 <p className="text-sm text-[var(--gray-text)] leading-relaxed">{f.description}</p>
               </div>
             ))}
@@ -252,22 +179,69 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Como funciona */}
+      <section id="como-funciona" className="py-24 px-6">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Como funciona</p>
+          <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-14 max-w-3xl">Três passos para conquistar seu resultado</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            {steps.map((s) => (
+              <div key={s.n} className="rounded-[1.75rem] border border-[var(--gray-dark)] p-8 relative overflow-hidden">
+                <span className="text-8xl font-black text-[var(--gold)]/20 absolute -top-2 right-4 leading-none font-[family-name:var(--font-heading)]">{s.n}</span>
+                <h3 className="relative text-2xl font-black uppercase leading-tight mb-3 mt-10 font-[family-name:var(--font-heading)]">{s.title}</h3>
+                <p className="relative text-[var(--gray-text)] leading-relaxed">{s.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Sobre */}
+      <section id="sobre" className="py-24 px-6 bg-[var(--graphite)]/40">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+          <div className="relative aspect-[4/5] max-w-md mx-auto lg:mx-0 w-full rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10">
+            <Image src={photos.perfil} alt="Jorge Hudson — Personal Trainer" fill sizes="(min-width: 1024px) 40vw, 90vw" className="object-cover" style={focusStyle(focus.perfil ?? defaultFocus('perfil'))} />
+          </div>
+          <div>
+            <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Sobre</p>
+            <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-6">
+              Jorge Hudson <span className="text-[var(--gold)]">Lira dos Santos</span>
+            </h2>
+            <div className="space-y-4 text-[var(--gray-text)] leading-relaxed text-lg">
+              <p>Personal Trainer certificado em Manaus, Amazonas, com vasta experiência em musculação, hipertrofia e transformação corporal. Fundador da metodologia CONQUER.</p>
+              <p>Com uma abordagem personalizada e baseada em evidências, Jorge já ajudou centenas de alunos a alcançarem seus objetivos, desde iniciantes até atletas de competição.</p>
+              <p>Especialista em programação de treinos com periodização, avaliação física completa com bioimpedância e acompanhamento nutricional integrado.</p>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={WA} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--gold)] text-black`}><MessageCircle className="w-4 h-4" /> Fale comigo</a>
+              <a href={IG} target="_blank" rel="noopener noreferrer" className={`${pill} border-2 border-[var(--white)]/80 hover:bg-[var(--white)] hover:text-[var(--black)]`}><InstagramIcon className="w-4 h-4" /> @{handle(contact.instagram)}</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {flags.gallery && (
+        <section id="resultados" className="py-24 px-6">
+          <div className="max-w-7xl mx-auto">
+            <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Resultados</p>
+            <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-14 max-w-3xl">Treino, disciplina e <span className="text-[var(--gold)]">resultados</span></h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {gallery.map((img, i) => (
+                <div key={img.key} className={`relative aspect-[3/4] rounded-[1.75rem] overflow-hidden ring-1 ring-black/10 ${i % 2 ? 'md:translate-y-8' : ''}`}>
+                  <Image src={img.src} alt={img.alt} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" style={focusStyle(focus[img.key] ?? defaultFocus(img.key))} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* CTA */}
       <section className="py-24 px-6">
-        <div className="max-w-3xl mx-auto text-center bg-gradient-to-br from-[var(--graphite)] to-[var(--gray-dark)] rounded-2xl border border-[var(--gold)]/20 p-12">
-          <h3 className="text-3xl font-bold font-[family-name:var(--font-heading)] mb-4">
-            Pronto para <span className="text-[var(--gold)]">Conquistar</span>?
-          </h3>
-          <p className="text-[var(--gray-text)] mb-8 max-w-lg mx-auto">
-            Agende uma avaliação gratuita e descubra como a metodologia CONQUER pode
-            transformar seus resultados.
-          </p>
-          <a href={WA} target="_blank" rel="noopener noreferrer">
-            <Button size="lg" className="rounded-lg gap-2">
-              <MessageCircle className="w-5 h-5" />
-              Falar com Jorge Hudson
-            </Button>
-          </a>
+        <div className="max-w-5xl mx-auto text-center rounded-[2.5rem] bg-[var(--gold)] text-black p-10 sm:p-16 relative overflow-hidden">
+          <h2 className="text-4xl md:text-6xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-5">Pronto para conquistar?</h2>
+          <p className="max-w-xl mx-auto mb-8 text-lg opacity-80">Agende uma avaliação e descubra como a metodologia CONQUER FIT pode transformar os seus resultados.</p>
+          <a href={WA} target="_blank" rel="noopener noreferrer" className={`${pill} bg-black text-[var(--gold)]`}><MessageCircle className="w-5 h-5" /> Falar com Jorge Hudson</a>
         </div>
       </section>
 
@@ -277,34 +251,16 @@ export default async function HomePage() {
         </a>
       )}
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--gray-dark)] py-8 px-6">
+      <footer className="border-t border-[var(--gray-dark)] py-10 px-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
-            <h4 className="text-lg font-bold font-[family-name:var(--font-heading)] tracking-[0.2em] mb-1">
-              <span className="text-[var(--gold)]">CON</span>QUER
-            </h4>
-            <p className="text-sm text-[var(--gray-text)]">
-              © 2026 Personal Trainer Jorge Hudson Lira dos Santos. Manaus, AM.
-            </p>
+            <Logo className="text-lg" />
+            <p className="text-sm text-[var(--gray-text)] mt-2">© 2026 Personal Trainer Jorge Hudson Lira dos Santos. Manaus, AM.</p>
           </div>
-          <div className="flex items-center gap-4">
-            <a
-              href={IG}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"
-            >
-              <InstagramIcon className="w-5 h-5" />
-            </a>
-            <a
-              href={WA}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"
-            >
-              <MessageCircle className="w-5 h-5" />
-            </a>
+          <div className="flex items-center gap-5">
+            <a href={IG} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"><InstagramIcon className="w-5 h-5" /></a>
+            <a href={WA} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"><MessageCircle className="w-5 h-5" /></a>
+            <Link href="/login" className="text-xs font-bold uppercase tracking-wider text-[var(--gray-text)] hover:text-[var(--gold)]">Área do aluno</Link>
           </div>
         </div>
       </footer>

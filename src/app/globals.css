@@ -85,3 +85,7 @@ input:focus, textarea:focus, select:focus {
 [data-ui="modern"] .bg-\[var\(--graphite\)\] { border-color: transparent; box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 10px 30px rgba(0,0,0,0.12); }
 [data-ui="modern"][data-scheme="light"] .bg-\[var\(--graphite\)\] { border-color: var(--gray-dark); box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
 [data-ui="modern"] :is(input, select, textarea) { border-radius: 0.9rem; }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .animate-\[marquee_32s_linear_infinite\], .animate-\[floaty_6s_ease-in-out_infinite\], .animate-\[floaty_7s_ease-in-out_infinite_1s\] { animation: none !important; } }
