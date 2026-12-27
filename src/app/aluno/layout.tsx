@@ -5,7 +5,7 @@ import { Logo } from '@/components/shared/logo'
 import { usePathname, useRouter } from 'next/navigation'
 import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play, Bell } from 'lucide-react'
+import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play, Bell, Ellipsis } from 'lucide-react'
 import { Suspense, useState } from 'react'
 
 const navItems = [
@@ -20,6 +20,13 @@ const navItems = [
   { label: 'Agenda', href: '/aluno/agenda', icon: Calendar },
   { label: 'Avisos', href: '/avisos', icon: Bell },
   { label: 'Meu Perfil', href: '/aluno/perfil', icon: User },
+]
+
+const bottomItems = [
+  { label: 'Início', href: '/aluno', icon: Home },
+  { label: 'Treinos', href: '/aluno/treinos', icon: Dumbbell },
+  { label: 'Evolução', href: '/aluno/evolucao', icon: TrendingUp },
+  { label: 'Agenda', href: '/aluno/agenda', icon: Calendar },
 ]
 
 export default function AlunoLayout({ children }: { children: React.ReactNode }) {
@@ -78,7 +85,21 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
 
       {open && <div className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setOpen(false)} />}
 
-      <main className="lg:ml-64 p-6 lg:p-8"><Suspense fallback={null}><ClientOnly>{children}</ClientOnly></Suspense></main>
+      <nav aria-label="Navegação principal" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--graphite)]/95 backdrop-blur border-t border-[var(--gray-dark)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="grid grid-cols-5">
+          {bottomItems.map((item) => {
+            const on = item.href === '/aluno' ? pathname === '/aluno' : pathname.startsWith(item.href)
+            return (
+              <Link key={item.href} href={item.href} className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${on ? 'text-[var(--gold)]' : 'text-[var(--gray-text)]'}`}>
+                <item.icon className="w-5 h-5" />{item.label}
+              </Link>
+            )
+          })}
+          <button type="button" onClick={() => setOpen(true)} className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--gray-text)]"><Ellipsis className="w-5 h-5" />Mais</button>
+        </div>
+      </nav>
+
+      <main className="lg:ml-64 p-6 pb-28 lg:p-8"><Suspense fallback={null}><ClientOnly>{children}</ClientOnly></Suspense></main>
     </div>
   )
 }

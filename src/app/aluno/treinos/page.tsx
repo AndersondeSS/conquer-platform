@@ -40,7 +40,9 @@ export default function MeusTreinos() {
       if (p) {
         const { data } = await supabase.from('workout_exercises').select('id, day_label, sets, reps, rest_seconds, load_kg, notes, exercises(name, muscle_group, video_url, video_path, instructions)').eq('workout_plan_id', p.id).order('order_index')
         const list = (data as unknown as WE[]) ?? []
-        setItems(list); setDay(list[0]?.day_label ?? 'A')
+        setItems(list)
+        const want = new URLSearchParams(window.location.search).get('dia')
+        setDay(list.some((x) => x.day_label === want) ? (want as string) : (list[0]?.day_label ?? 'A'))
       }
       loadSessions(me.id)
     })()
