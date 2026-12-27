@@ -8,9 +8,9 @@ import { useSupabase } from '@/lib/use-session'
 import { Assessment } from '@/lib/inbody'
 import { dateBR } from '@/lib/format'
 import { Sex, resolveSex } from '@/lib/segment-mapper'
-import { SegmentBoard360 } from './SegmentBoard360'
+import { SegmentComparisonStatic } from './SegmentComparisonStatic'
 
-/** Ficha da avaliação: dados do laudo + comparativo segmentar (massa magra | gordura) em 3D com giro 360°. */
+/** Ficha da avaliação: dados do laudo + comparativo segmentar (massa magra | gordura) estático (imagens originais). */
 export function FichaAvaliacao({ rows, gender, onSaveSex }: { rows: Assessment[]; gender?: string | null; onSaveSex?: (s: Sex) => Promise<void> | void }) {
   const supabase = useSupabase()
   const asc = useMemo(() => [...rows].sort((a, b) => a.assessment_date.localeCompare(b.assessment_date)), [rows])
@@ -38,7 +38,7 @@ export function FichaAvaliacao({ rows, gender, onSaveSex }: { rows: Assessment[]
         {ib?.exam_id && <span>ID: <b className="text-[var(--white)]">{ib.exam_id}</b></span>}
         {ib?.score != null && <span>Pontuação InBody: <b className="text-[var(--gold)]">{ib.score}/100</b></span>}
       </div>
-      <Card><SegmentBoard360 a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} /></Card>
+      <Card><SegmentComparisonStatic a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} /></Card>
       <Card><InBodyReport a={cur} skipHead /></Card>
     </div>
   )
