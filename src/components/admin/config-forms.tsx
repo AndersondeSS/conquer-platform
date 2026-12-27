@@ -126,6 +126,7 @@ export function FeaturesForm() {
       <h2 className="text-lg font-semibold mb-4 flex items-center gap-2"><LayoutTemplate className="w-5 h-5 text-[var(--gold)]" /> Site Institucional</h2>
       <div className="space-y-3">
         <Toggle label="Exibir galeria de fotos" hint="Mostra a galeria com fotos do profissional no site" checked={f.gallery} onChange={(v) => setF((p) => ({ ...p, gallery: v }))} />
+        <Toggle label="Selos flutuantes na foto do topo" hint="Cartões “Treino concluído” e “Evolução” sobre as fotos da página inicial (desligado deixa as fotos limpas)" checked={!!f.floating_badges} onChange={(v) => setF((p) => ({ ...p, floating_badges: v }))} />
         <Toggle label="Botão de WhatsApp flutuante" hint="Botão fixo no canto inferior direito do site" checked={f.whatsapp_float} onChange={(v) => setF((p) => ({ ...p, whatsapp_float: v }))} />
       </div>
       <SaveBar busy={busy} msg={msg} onSave={() => save('features', { ...f }, setMsg, setBusy, 'Salvo! O site já reflete a mudança.')} />

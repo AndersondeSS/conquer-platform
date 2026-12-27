@@ -1,11 +1,11 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, PlayCircle, Smartphone, ArrowRight, MessageCircle, Check, ScanLine, Flame } from 'lucide-react'
 import { getSitePhotos } from '@/lib/get-site-photos'
 import { getSiteSettings } from '@/lib/get-site-settings'
 import { BackgroundVideo } from '@/components/shared/background-video'
 import { Logo } from '@/components/shared/logo'
-import { waLink, igUrl, handle, focusStyle, defaultFocus } from '@/lib/site-config'
+import { waLink, igUrl, handle, defaultFocus, mediaOpt } from '@/lib/site-config'
+import { SlotMedia } from '@/components/shared/slot-media'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -37,14 +37,18 @@ const marquee = ['Treinos personalizados', 'Avaliação InBody', 'Evolução em 
 
 export default async function HomePage() {
   const photos = await getSitePhotos()
-  const { contact, features: flags, focus, heroVideo } = await getSiteSettings()
+  const { contact, features: flags, focus, heroVideo, mediaOpts } = await getSiteSettings()
   const WA = waLink(contact.whatsapp)
   const IG = igUrl(contact.instagram)
-  const gallery = (['galeria1', 'galeria2', 'galeria3', 'galeria4'] as const).map((k) => ({
-    src: photos[k],
-    key: k,
-    alt: PHOTO_SLOTS.find((s) => s.key === k)!.alt,
-  }))
+  const opt = (k: string) => mediaOpt(mediaOpts, k)
+  const alt = (k: string) => PHOTO_SLOTS.find((s) => s.key === k)!.alt
+  const fx = (k: string) => focus[k] ?? defaultFocus(k)
+  // colagem do topo: só entram as mídias ativadas, e o layout se ajusta à quantidade
+  const collage = (['hero', 'galeria1', 'perfil'] as const).filter((k) => opt(k).enabled)
+  const gallery = (['galeria1', 'galeria2', 'galeria3', 'galeria4'] as const).filter((k) => opt(k).enabled)
+  const showAbout = opt('perfil').enabled
+  const showGallery = flags.gallery && gallery.length > 0
+  const centered = collage.length === 0
 
   const pill = 'inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold uppercase tracking-wide transition-all hover:-translate-y-0.5'
 
@@ -58,7 +62,7 @@ export default async function HomePage() {
             <a href="#funcionalidades" className="hover:text-[var(--white)] transition-colors">Funcionalidades</a>
             <a href="#como-funciona" className="hover:text-[var(--white)] transition-colors">Como funciona</a>
             <a href="#sobre" className="hover:text-[var(--white)] transition-colors">Sobre</a>
-            {flags.gallery && <a href="#resultados" className="hover:text-[var(--white)] transition-colors">Resultados</a>}
+            {showGallery && <a href="#resultados" className="hover:text-[var(--white)] transition-colors">Resultados</a>}
           </div>
           <div className="flex items-center gap-3">
             <a href={IG} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hidden sm:block text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"><InstagramIcon className="w-5 h-5" /></a>
@@ -75,18 +79,18 @@ export default async function HomePage() {
           <BackgroundVideo v={heroVideo.site} />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 grid lg:grid-cols-[1.05fr_0.95fr] gap-14 items-center">
-          <div>
+        <div className={`relative z-10 max-w-7xl mx-auto px-6 grid gap-14 items-center ${centered ? '' : 'lg:grid-cols-[1.05fr_0.95fr]'}`}>
+          <div className={centered ? 'max-w-3xl mx-auto text-center flex flex-col items-center' : ''}>
             <span className="inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/50 bg-[var(--gold)]/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--gold)] mb-6">
               <Flame className="w-3.5 h-3.5" /> Personal Trainer Jorge Hudson
             </span>
             <h1 className="text-[2.6rem] sm:text-6xl xl:text-7xl font-black uppercase leading-[0.98] tracking-tight font-[family-name:var(--font-heading)] mb-6">
               Treine, meça e <span className="text-[var(--gold)]">evolua</span> com quem entende do assunto
             </h1>
-            <p className="text-lg max-w-xl mb-9 leading-relaxed text-[var(--gray-text)]">
+            <p className={`text-lg max-w-xl mb-9 leading-relaxed text-[var(--gray-text)] ${centered ? 'mx-auto' : ''}`}>
               A plataforma CONQUER FIT reúne treino personalizado, avaliação InBody e acompanhamento da sua evolução em um só lugar. Manaus, Amazonas.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className={`flex flex-col sm:flex-row gap-3 ${centered ? 'justify-center' : ''}`}>
               <a href={WA} target="_blank" rel="noopener noreferrer" className={`${pill} bg-[var(--gold)] text-black shadow-[0_10px_30px_color-mix(in_srgb,var(--gold)_35%,transparent)]`}>
                 <MessageCircle className="w-5 h-5" /> Agende sua avaliação
               </a>
@@ -94,37 +98,58 @@ export default async function HomePage() {
                 Acessar plataforma <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--gray-text)]">
+            <div className={`mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--gray-text)] ${centered ? 'justify-center' : ''}`}>
               {['Treino com vídeo', 'Laudo InBody lido automaticamente', 'Evolução em gráficos'].map((t) => (
                 <span key={t} className="inline-flex items-center gap-2"><Check className="w-4 h-4 text-[var(--gold)]" />{t}</span>
               ))}
             </div>
           </div>
 
-          {/* Colagem de fotos (estilo everfit) */}
-          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-            <div className="grid grid-cols-[1fr_0.62fr] gap-4 items-start">
-              <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10">
-                <Image src={photos.hero} alt="Jorge Hudson — Personal Trainer CONQUER FIT" fill priority sizes="(min-width: 1024px) 30vw, 60vw" className="object-cover" style={focusStyle(focus.hero ?? defaultFocus('hero'))} />
-              </div>
-              <div className="space-y-4 pt-10">
-                {(['galeria1', 'perfil'] as const).map((k) => (
-                  <div key={k} className="relative aspect-square rounded-[1.5rem] overflow-hidden shadow-xl ring-1 ring-black/10">
-                    <Image src={photos[k]} alt="" fill sizes="(min-width: 1024px) 18vw, 35vw" className="object-cover" style={focusStyle(focus[k] ?? defaultFocus(k))} />
+          {/* Colagem de fotos/vídeos (estilo everfit). Some sozinha se tudo estiver desativado. */}
+          {collage.length > 0 && (
+            <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+              {collage.length === 3 && (
+                <div className="grid grid-cols-[1fr_0.62fr] gap-4 items-start">
+                  <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)]">
+                    <SlotMedia src={photos[collage[0]]} alt={alt(collage[0])} opt={opt(collage[0])} focus={fx(collage[0])} sizes="(min-width: 1024px) 30vw, 60vw" priority />
                   </div>
-                ))}
-              </div>
+                  <div className="space-y-4 pt-10">
+                    {collage.slice(1).map((k) => (
+                      <div key={k} className="relative aspect-square rounded-[1.5rem] overflow-hidden shadow-xl ring-1 ring-black/10 bg-[var(--graphite)]">
+                        <SlotMedia src={photos[k]} alt={alt(k)} opt={opt(k)} focus={fx(k)} sizes="(min-width: 1024px) 18vw, 35vw" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {collage.length === 2 && (
+                <div className="grid grid-cols-2 gap-4 items-start">
+                  {collage.map((k, i) => (
+                    <div key={k} className={`relative aspect-[3/4] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)] ${i === 0 ? 'rounded-[2rem]' : 'rounded-[1.75rem] mt-10'}`}>
+                      <SlotMedia src={photos[k]} alt={alt(k)} opt={opt(k)} focus={fx(k)} sizes="(min-width: 1024px) 24vw, 45vw" priority={i === 0} />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {collage.length === 1 && (
+                <div className="relative mx-auto max-w-sm aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)]">
+                  <SlotMedia src={photos[collage[0]]} alt={alt(collage[0])} opt={opt(collage[0])} focus={fx(collage[0])} sizes="(min-width: 1024px) 30vw, 80vw" priority />
+                </div>
+              )}
+              {flags.floating_badges && (
+                <>
+                  <div className="absolute -left-3 sm:-left-8 bottom-10 rounded-2xl bg-[var(--graphite)] border border-[var(--gray-dark)] shadow-2xl px-4 py-3 flex items-center gap-3 animate-[floaty_6s_ease-in-out_infinite]">
+                    <span className="w-10 h-10 rounded-full bg-[var(--gold)] text-black flex items-center justify-center"><Check className="w-5 h-5" /></span>
+                    <div><p className="text-sm font-bold leading-tight">Treino concluído</p><p className="text-xs text-[var(--gray-text)]">Feedback enviado ao personal</p></div>
+                  </div>
+                  <div className="absolute -right-2 sm:-right-6 top-6 rounded-2xl bg-[var(--graphite)] border border-[var(--gray-dark)] shadow-2xl px-4 py-3 flex items-center gap-3 animate-[floaty_7s_ease-in-out_infinite_1s]">
+                    <span className="w-10 h-10 rounded-full bg-[var(--gold)]/20 text-[var(--gold)] flex items-center justify-center"><TrendingUp className="w-5 h-5" /></span>
+                    <div><p className="text-sm font-bold leading-tight">Evolução</p><p className="text-xs text-[var(--gray-text)]">Comparativo InBody</p></div>
+                  </div>
+                </>
+              )}
             </div>
-            {/* cartões flutuantes */}
-            <div className="absolute -left-3 sm:-left-8 bottom-10 rounded-2xl bg-[var(--graphite)] border border-[var(--gray-dark)] shadow-2xl px-4 py-3 flex items-center gap-3 animate-[floaty_6s_ease-in-out_infinite]">
-              <span className="w-10 h-10 rounded-full bg-[var(--gold)] text-black flex items-center justify-center"><Check className="w-5 h-5" /></span>
-              <div><p className="text-sm font-bold leading-tight">Treino concluído</p><p className="text-xs text-[var(--gray-text)]">Feedback enviado ao personal</p></div>
-            </div>
-            <div className="absolute -right-2 sm:-right-6 top-6 rounded-2xl bg-[var(--graphite)] border border-[var(--gray-dark)] shadow-2xl px-4 py-3 flex items-center gap-3 animate-[floaty_7s_ease-in-out_infinite_1s]">
-              <span className="w-10 h-10 rounded-full bg-[var(--gold)]/20 text-[var(--gold)] flex items-center justify-center"><TrendingUp className="w-5 h-5" /></span>
-              <div><p className="text-sm font-bold leading-tight">Evolução</p><p className="text-xs text-[var(--gray-text)]">Comparativo InBody</p></div>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -198,10 +223,12 @@ export default async function HomePage() {
 
       {/* Sobre */}
       <section id="sobre" className="py-24 px-6 bg-[var(--graphite)]/40">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
-          <div className="relative aspect-[4/5] max-w-md mx-auto lg:mx-0 w-full rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10">
-            <Image src={photos.perfil} alt="Jorge Hudson — Personal Trainer" fill sizes="(min-width: 1024px) 40vw, 90vw" className="object-cover" style={focusStyle(focus.perfil ?? defaultFocus('perfil'))} />
-          </div>
+        <div className={`${showAbout ? 'max-w-7xl lg:grid-cols-2' : 'max-w-3xl'} mx-auto grid gap-16 items-center`}>
+          {showAbout && (
+            <div className="relative aspect-[4/5] max-w-md mx-auto lg:mx-0 w-full rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)]">
+              <SlotMedia src={photos.perfil} alt={alt('perfil')} opt={opt('perfil')} focus={fx('perfil')} sizes="(min-width: 1024px) 40vw, 90vw" />
+            </div>
+          )}
           <div>
             <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Sobre</p>
             <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-6">
@@ -220,15 +247,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {flags.gallery && (
+      {showGallery && (
         <section id="resultados" className="py-24 px-6">
           <div className="max-w-7xl mx-auto">
             <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Resultados</p>
             <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-14 max-w-3xl">Treino, disciplina e <span className="text-[var(--gold)]">resultados</span></h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {gallery.map((img, i) => (
-                <div key={img.key} className={`relative aspect-[3/4] rounded-[1.75rem] overflow-hidden ring-1 ring-black/10 ${i % 2 ? 'md:translate-y-8' : ''}`}>
-                  <Image src={img.src} alt={img.alt} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" style={focusStyle(focus[img.key] ?? defaultFocus(img.key))} />
+            <div className={`grid gap-4 mx-auto ${['', 'grid-cols-1 max-w-xs', 'grid-cols-2 max-w-2xl', 'grid-cols-2 md:grid-cols-3 max-w-4xl', 'grid-cols-2 md:grid-cols-4'][gallery.length]}`}>
+              {gallery.map((k, i) => (
+                <div key={k} className={`relative aspect-[3/4] rounded-[1.75rem] overflow-hidden ring-1 ring-black/10 bg-[var(--graphite)] ${i % 2 && gallery.length > 1 ? 'md:translate-y-8' : ''}`}>
+                  <SlotMedia src={photos[k]} alt={alt(k)} opt={opt(k)} focus={fx(k)} sizes="(min-width: 768px) 25vw, 50vw" />
                 </div>
               ))}
             </div>

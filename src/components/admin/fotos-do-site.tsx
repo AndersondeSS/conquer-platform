@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ImagePlus, RotateCcw, Loader2, Crop } from 'lucide-react'
+import { ImagePlus, RotateCcw, Loader2, Crop, Film, Image as ImageIcon } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
-import { defaultFocus, focusStyle, type Focus, type FocusMap } from '@/lib/site-config'
+import { defaultFocus, focusStyle, mediaOpt, type Focus, type FocusMap, type MediaOpt, type MediaOpts } from '@/lib/site-config'
+import { SlotMedia } from '@/components/shared/slot-media'
 import { createClient } from '@/lib/supabase/client'
 import { PHOTO_SLOTS, withFallbacks, type PhotoSlotKey, type SitePhotos } from '@/lib/site-photos'
 import { salvarFoto, salvarConfig } from '@/app/admin/configuracoes/actions'
@@ -27,6 +28,7 @@ export function FotosDoSite() {
   const [busy, setBusy] = useState<PhotoSlotKey | null>(null)
   const [msg, setMsg] = useState<{ type: 'ok' | 'erro'; text: string } | null>(null)
   const [focus, setFocus] = useState<FocusMap>({})
+  const [opts, setOpts] = useState<MediaOpts>({})
   const [edit, setEdit] = useState<PhotoSlotKey | null>(null)
   const [draft, setDraft] = useState<Focus>({ x: 50, y: 50, zoom: 1 })
   const inputs = useRef<Partial<Record<PhotoSlotKey, HTMLInputElement | null>>>({})
@@ -43,6 +45,38 @@ export function FotosDoSite() {
   useEffect(() => {
     supabase.from('site_settings').select('value').eq('key', 'photo_focus').maybeSingle().then(({ data }) => setFocus((data?.value as FocusMap) ?? {}))
   }, [supabase])
+
+  useEffect(() => {
+    supabase.from('site_settings').select('value').eq('key', 'photo_opts').maybeSingle().then(({ data }) => setOpts((data?.value as MediaOpts) ?? {}))
+  }, [supabase])
+
+  const opt = (k: PhotoSlotKey) => mediaOpt(opts, k)
+  /** Salva na hora a opção de uma foto (mostrar/esconder, foto/vídeo, enquadramento, vídeo) */
+  async function setOpt(k: PhotoSlotKey, patch: Partial<MediaOpt>, okMsg = 'Salvo! O site já reflete a mudança.') {
+    const next = { ...opts, [k]: { ...opt(k), ...patch } }
+    setOpts(next)
+    const r = await salvarConfig('photo_opts', next)
+    setMsg(r.ok ? { type: 'ok', text: okMsg } : { type: 'erro', text: r.error })
+  }
+  async function enviarVideo(k: PhotoSlotKey, file: File | undefined) {
+    if (!file) return
+    setMsg(null)
+    if (file.size > 50 * 1024 * 1024) return setMsg({ type: 'erro', text: 'O vídeo passa de 50 MB. Reduza o tamanho ou use um link do YouTube.' })
+    setBusy(k)
+    const ext = (file.name.split('.').pop() ?? 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const np = `${crypto.randomUUID()}.${ext}`
+    const r = await supabase.storage.from('site-videos').upload(np, file, { contentType: file.type || 'video/mp4' })
+    if (r.error) { setBusy(null); return setMsg({ type: 'erro', text: 'Não foi possível enviar o vídeo: ' + r.error.message }) }
+    const old = opt(k).vpath
+    if (old) await supabase.storage.from('site-videos').remove([old])
+    await setOpt(k, { kind: 'video', vpath: np, vurl: '' }, 'Vídeo enviado! Já aparece no site.')
+    setBusy(null)
+  }
+  async function tirarVideo(k: PhotoSlotKey) {
+    const old = opt(k).vpath
+    if (old) await supabase.storage.from('site-videos').remove([old])
+    await setOpt(k, { kind: 'photo', vpath: '', vurl: '' }, 'Vídeo removido. Voltou a aparecer a foto.')
+  }
 
   const ratio = (k: PhotoSlotKey) => (k === 'perfil' ? '1 / 1' : '3 / 4')
   const initial = (k: PhotoSlotKey): Focus => focus[k] ?? defaultFocus(k)
@@ -92,7 +126,7 @@ export function FotosDoSite() {
   return (
     <div>
       <p className="text-xs text-[var(--gray-text)] mb-4">
-        Troque as fotos do site institucional. Use apenas fotos do próprio Jorge. A imagem é ajustada automaticamente e aparece no site logo após o envio.
+        Controle o que aparece na página inicial. Desligue qualquer foto e o site se reorganiza sozinho, como se ela nunca tivesse existido. Cada foto pode ser trocada por um vídeo. Use apenas fotos e vídeos do próprio Jorge.
       </p>
       {msg && (
         <div className={`mb-4 p-3 rounded-lg text-sm border ${msg.type === 'ok' ? 'border-[var(--success)]/40 text-[var(--success)]' : 'border-red-500/40 text-red-400'}`}>
@@ -102,9 +136,9 @@ export function FotosDoSite() {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {PHOTO_SLOTS.map((s) => (
           <div key={s.key} className="bg-[var(--black)] border border-[var(--gray-dark)] rounded-xl overflow-hidden">
-            <div className="relative aspect-[4/3] bg-[var(--graphite)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photos[s.key]} alt={s.alt} className="w-full h-full object-cover" style={focusStyle(initial(s.key))} />
+            <div className={`relative aspect-[4/3] bg-[var(--graphite)] overflow-hidden ${opt(s.key).enabled ? '' : 'opacity-40'}`}>
+              <SlotMedia src={photos[s.key]} alt={s.alt} opt={opt(s.key)} focus={initial(s.key)} sizes="(min-width: 768px) 30vw, 50vw" />
+              {!opt(s.key).enabled && <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold uppercase tracking-wider bg-black/50">Escondida no site</span>}
               {busy === s.key && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                   <Loader2 className="w-6 h-6 animate-spin text-[var(--gold)]" />
@@ -112,8 +146,32 @@ export function FotosDoSite() {
               )}
             </div>
             <div className="p-3">
-              <p className="text-sm font-medium">{s.label}</p>
-              <p className="text-xs text-[var(--gray-text)] mb-3">{s.hint}</p>
+              <div className="flex items-start justify-between gap-3">
+                <div><p className="text-sm font-medium">{s.label}</p><p className="text-xs text-[var(--gray-text)]">{s.where}</p></div>
+                <button type="button" role="switch" aria-checked={opt(s.key).enabled} aria-label={`Mostrar ${s.label} no site`} onClick={() => setOpt(s.key, { enabled: !opt(s.key).enabled })} className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${opt(s.key).enabled ? 'bg-[var(--gold)]' : 'bg-[var(--gray-dark)]'}`}>
+                  <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${opt(s.key).enabled ? 'left-[22px]' : 'left-0.5'}`} />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1 mt-3 p-1 rounded-lg bg-[var(--graphite)]">
+                {([['photo', 'Foto', ImageIcon], ['video', 'Vídeo', Film]] as const).map(([kind, label, Icon]) => (
+                  <button key={kind} type="button" onClick={() => setOpt(s.key, { kind })} className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md ${opt(s.key).kind === kind ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)]'}`}><Icon className="w-3.5 h-3.5" /> {label}</button>
+                ))}
+              </div>
+              <label className="block text-xs text-[var(--gray-text)] mt-3">Enquadramento
+                <select value={opt(s.key).fit} onChange={(e) => setOpt(s.key, { fit: e.target.value as MediaOpt['fit'] })} className="mt-1 w-full bg-[var(--black)] border border-[var(--gray-dark)] rounded-lg px-3 py-2 text-sm text-[var(--white)]">
+                  <option value="cover">Preencher o quadro (corta as bordas)</option>
+                  <option value="contain">Mostrar inteira, sem cortar</option>
+                </select>
+              </label>
+              <p className="text-xs text-[var(--gray-text)] my-3">{s.hint}</p>
+              {opt(s.key).kind === 'video' ? (
+                <div className="space-y-2">
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime" disabled={busy !== null} onChange={(e) => { enviarVideo(s.key, e.target.files?.[0]); e.target.value = '' }} className="block w-full text-xs text-[var(--gray-text)] file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-[var(--gold)] file:text-black file:font-semibold" />
+                  <input defaultValue={opt(s.key).vurl} key={opt(s.key).vpath} placeholder="ou link: YouTube, Vimeo ou MP4" onBlur={(e) => { const v = e.target.value.trim(); if (v !== opt(s.key).vurl) setOpt(s.key, { vurl: v, vpath: v ? '' : opt(s.key).vpath }) }} className="w-full bg-[var(--black)] border border-[var(--gray-dark)] rounded-lg px-3 py-2 text-xs text-[var(--white)]" />
+                  <p className="text-[11px] text-[var(--gray-text)]">MP4 de até 50 MB, curto e sem som. Sem vídeo válido, aparece a foto.</p>
+                  {(opt(s.key).vpath || opt(s.key).vurl) && <button type="button" onClick={() => tirarVideo(s.key)} className="text-xs text-red-400 hover:underline">Remover vídeo e voltar para a foto</button>}
+                </div>
+              ) : null}
               <input
                 ref={(el) => { inputs.current[s.key] = el }}
                 type="file"
@@ -125,7 +183,7 @@ export function FotosDoSite() {
                   e.target.value = ''
                 }}
               />
-              <div className="flex gap-2">
+              {opt(s.key).kind === 'photo' && <div className="flex gap-2">
                 <button
                   type="button"
                   disabled={busy !== null}
@@ -152,7 +210,7 @@ export function FotosDoSite() {
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
         ))}

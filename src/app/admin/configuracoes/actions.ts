@@ -33,7 +33,7 @@ export async function salvarFoto(slot: PhotoSlotKey, url: string | null) {
   return { ok: true as const }
 }
 
-const CONFIG_KEYS = ['contact', 'theme', 'features', 'mentoria', 'photo_focus', 'hero_video'] as const
+const CONFIG_KEYS = ['contact', 'theme', 'features', 'mentoria', 'photo_focus', 'hero_video', 'photo_opts'] as const
 const HEX = /^#[0-9a-fA-F]{6}$/
 
 /** Salva um bloco de configuração do site (somente proprietário/administrador) */

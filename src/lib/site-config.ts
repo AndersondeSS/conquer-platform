@@ -1,13 +1,13 @@
 export type Contact = { org_name: string; whatsapp: string; instagram: string; youtube: string; tiktok: string; email: string; address: string }
 export type Theme = { accent: string; accent_light: string; ui: 'classic' | 'modern'; scheme: 'dark' | 'light' }
-export type Features = { gallery: boolean; plans: boolean; whatsapp_float: boolean }
+export type Features = { gallery: boolean; plans: boolean; whatsapp_float: boolean; floating_badges: boolean }
 export type Mentoria = { enabled: boolean; platform: string; link: string; duration: string; price: string }
 export type Focus = { x: number; y: number; zoom: number }
 export type FocusMap = Record<string, Focus>
 
 export const DEFAULT_CONTACT: Contact = { org_name: 'CONQUER FIT — Personal Training', whatsapp: '5592984587740', instagram: 'j0rgehudson', youtube: '', tiktok: '', email: '', address: 'Manaus - AM' }
 export const DEFAULT_THEME: Theme = { accent: '#C6A45C', accent_light: '#E0C78F', ui: 'classic', scheme: 'dark' }
-export const DEFAULT_FEATURES: Features = { gallery: true, plans: true, whatsapp_float: true }
+export const DEFAULT_FEATURES: Features = { gallery: true, plans: true, whatsapp_float: true, floating_badges: false }
 export const DEFAULT_MENTORIA: Mentoria = { enabled: true, platform: 'google-meet', link: '', duration: '60', price: '' }
 export const DEFAULT_FOCUS: Focus = { x: 50, y: 20, zoom: 1 }
 
@@ -85,4 +85,17 @@ export function videoSource(v: ScreenVideo | null | undefined): VideoSource | nu
     if (h === 'vimeo.com') { const vid = u.pathname.match(/\/(\d+)/)?.[1]; if (vid) return { kind: 'iframe', src: `https://player.vimeo.com/video/${vid}?background=1&autoplay=1&loop=1&muted=1` } }
   } catch { /* link inválido */ }
   return null
+}
+
+/** Opções de cada foto/vídeo da página inicial (chave `photo_opts`):
+ *  enabled: aparece ou não (o layout se ajusta sozinho); fit: "cover" preenche cortando, "contain" mostra inteira sobre fundo desfocado;
+ *  kind: foto ou vídeo (arquivo enviado ou link). */
+export type MediaOpt = { enabled: boolean; fit: 'cover' | 'contain'; kind: 'photo' | 'video'; vpath: string; vurl: string }
+export type MediaOpts = Record<string, Partial<MediaOpt>>
+export const DEFAULT_MEDIA_OPT: MediaOpt = { enabled: true, fit: 'cover', kind: 'photo', vpath: '', vurl: '' }
+export const mediaOpt = (opts: MediaOpts | null | undefined, key: string): MediaOpt => ({ ...DEFAULT_MEDIA_OPT, ...(opts?.[key] ?? {}) })
+/** Fonte do vídeo de uma foto trocada por vídeo (null se for foto ou sem vídeo válido) */
+export function slotVideo(o: MediaOpt): VideoSource | null {
+  if (o.kind !== 'video') return null
+  return videoSource({ enabled: true, path: o.vpath, url: o.vurl, overlay: 0, fit: 'cover', pos: 0, side: 'center' })
 }
