@@ -8,12 +8,13 @@ import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { InBodyForm } from '@/components/admin/inbody-form'
 import { CompareTable, InBodyReport, MetricChart } from '@/components/admin/inbody-views'
+import { SegmentComparison3D } from '@/components/avaliacoes/SegmentComparison3D'
 import { useSession } from '@/lib/use-session'
 import { calc, MEASURES, num } from '@/lib/assessment'
 import { Assessment, fmt, fromForm, toForm } from '@/lib/inbody'
 import { dateBR, todayISO } from '@/lib/format'
 
-type Stu = { id: string; full_name: string | null }
+type Stu = { id: string; full_name: string | null; gender: string | null }
 
 export default function AvaliacoesPage() {
   const { session, supabase } = useSession()
@@ -29,7 +30,7 @@ export default function AvaliacoesPage() {
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => { supabase.from('students').select('id, full_name').order('full_name').then(({ data }) => { setStudents(data ?? []); if (data?.[0]) setSel((s) => s || data[0].id) }) }, [supabase])
+  useEffect(() => { supabase.from('students').select('id, full_name, gender').order('full_name').then(({ data }) => { setStudents((data as Stu[]) ?? []); if (data?.[0]) setSel((s) => s || data[0].id) }) }, [supabase])
   const load = useCallback(async () => {
     if (!sel) return setRows([])
     const { data } = await supabase.from('assessments').select('*').eq('student_id', sel).order('assessment_date')
@@ -157,7 +158,12 @@ export default function AvaliacoesPage() {
       </Modal>
 
       <Modal wide open={view != null} onClose={() => setView(null)} title={view ? `Avaliação de ${dateBR(view.assessment_date)}` : ''}>
-        {view && <div className="space-y-6">{viewImg && <a href={viewImg} target="_blank" rel="noreferrer" className="block text-sm text-[var(--gold)] hover:underline">Abrir imagem original do laudo →</a>}<InBodyReport a={view} /></div>}
+        {view && <div className="space-y-6">
+          {view.inbody && (view.inbody.seg_lean || view.inbody.seg_fat)
+            ? <SegmentComparison3D a={view} previous={[...rows].reverse().find((r) => r.assessment_date < view.assessment_date && r.inbody?.seg_lean) ?? null} studentGender={students.find((x) => x.id === sel)?.gender} reportUrl={viewImg}
+                onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />
+            : viewImg && <a href={viewImg} target="_blank" rel="noreferrer" className="block text-sm text-[var(--gold)] hover:underline">Abrir imagem original do laudo →</a>}
+          <InBodyReport a={view} /></div>}
       </Modal>
     </div>
   )

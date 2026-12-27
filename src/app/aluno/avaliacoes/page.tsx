@@ -5,6 +5,7 @@ import { ClipboardCheck } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { InBodyReport, CompareTable } from '@/components/admin/inbody-views'
+import { SegmentComparison3D } from '@/components/avaliacoes/SegmentComparison3D'
 import { useStudent } from '@/lib/use-student'
 import { Assessment } from '@/lib/inbody'
 import { dateBR } from '@/lib/format'
@@ -28,7 +29,9 @@ export default function MinhasAvaliacoes() {
       {rows.length === 0 ? <Empty>Nenhuma avaliação registrada ainda.</Empty> : (<>
         <select value={sel} onChange={(e) => setSel(e.target.value)} className={inputCls + ' sm:w-64'}>{rows.map((r) => <option key={r.id} value={r.id}>{dateBR(r.assessment_date)}{r.source === 'inbody' ? ' · InBody' : ''}</option>)}</select>
         {cur && <Card>
-          {img && <a href={img} target="_blank" rel="noreferrer" className="block text-sm text-[var(--gold)] hover:underline mb-4">Abrir laudo original →</a>}
+          {cur.inbody && (cur.inbody.seg_lean || cur.inbody.seg_fat)
+            ? <div className="mb-6"><SegmentComparison3D a={cur} previous={rows.find((r) => r.assessment_date < cur.assessment_date && r.inbody?.seg_lean) ?? null} studentGender={me?.gender} reportUrl={img} /></div>
+            : img && <a href={img} target="_blank" rel="noreferrer" className="block text-sm text-[var(--gold)] hover:underline mb-4">Abrir laudo original →</a>}
           <InBodyReport a={cur} />
           {cur.measurements && Object.keys(cur.measurements).length > 0 && <p className="text-xs text-[var(--gray-text)] mt-4">Medidas: {MEASURES.filter(([k]) => cur.measurements![k] != null).map(([k, l]) => `${l} ${cur.measurements![k]} cm`).join(' · ')}</p>}
         </Card>}
