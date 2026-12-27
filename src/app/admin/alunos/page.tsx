@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { useSession } from '@/lib/use-session'
 import { dateBR } from '@/lib/format'
-import { Avatar, AvatarUpload } from '@/components/shared/avatar'
+import { Avatar, AvatarUpload, enviarAvatar } from '@/components/shared/avatar'
 import { AccessModal, api, type Credentials } from '@/components/admin/access-modal'
 
 type Plan = { id: string; name: string }
@@ -38,6 +38,7 @@ export default function AlunosPage() {
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+  const [newPhoto, setNewPhoto] = useState<File | null>(null)
   const [form, setForm] = useState(empty)
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
@@ -61,7 +62,7 @@ export default function AlunosPage() {
     return rows.filter((r) => (filter === 'all' || r.status === filter) && (!t || [r.full_name, r.email, r.phone].some((v) => v?.toLowerCase().includes(t))))
   }, [rows, q, filter])
 
-  function openNew() { setEditing(null); setForm(empty); setErr(''); setOpen(true) }
+  function openNew() { setEditing(null); setNewPhoto(null); setForm(empty); setErr(''); setOpen(true) }
   function openEdit(r: Student) {
     setEditing(r.id)
     setForm({ full_name: r.full_name ?? '', email: r.email ?? '', phone: r.phone ?? '', goal: r.goal ?? '', status: r.status, plan_id: r.plan_id ?? '', date_of_birth: r.date_of_birth ?? '', notes: r.notes ?? '' })
@@ -83,12 +84,18 @@ export default function AlunosPage() {
       date_of_birth: form.date_of_birth || null,
       notes: form.notes.trim() || null,
     }
-    const { error } = editing
-      ? await supabase.from('students').update(payload).eq('id', editing)
-      : await supabase.from('students').insert({ ...payload, organization_id: session.orgId, trainer_id: session.userId, enrollment_date: new Date().toLocaleDateString('en-CA') })
+    let error: { message: string } | null = null
+    let warn = ''
+    if (editing) ({ error } = await supabase.from('students').update(payload).eq('id', editing))
+    else {
+      const ins = await supabase.from('students').insert({ ...payload, organization_id: session.orgId, trainer_id: session.userId, enrollment_date: new Date().toLocaleDateString('en-CA') }).select('id').single()
+      error = ins.error
+      if (!ins.error && newPhoto && ins.data) { try { await enviarAvatar(supabase, ins.data.id, newPhoto) } catch (e) { warn = e instanceof Error ? e.message : 'A foto não foi enviada.' } }
+    }
     setSaving(false)
     if (error) return setErr('Não foi possível salvar: ' + error.message)
     setOpen(false); load()
+    if (warn) alert('Aluno cadastrado, mas a foto não foi enviada: ' + warn + ' Envie de novo em Editar.')
   }
 
   async function criarAcesso(r: Student) {
@@ -173,6 +180,11 @@ export default function AlunosPage() {
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Editar aluno' : 'Novo aluno'}>
         <form onSubmit={save} className="space-y-4">
           {editing && (() => { const st = rows.find((x) => x.id === editing); return st ? <AvatarUpload studentId={st.id} path={st.avatar_path} name={st.full_name} onChange={() => load()} /> : null })()}
+          {!editing && (
+            <div className="flex items-center gap-4">
+              {newPhoto ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={URL.createObjectURL(newPhoto)} alt="" className="w-[88px] h-[88px] rounded-full object-cover border border-[var(--gold)]/40" /> : <span className="w-[88px] h-[88px] rounded-full flex items-center justify-center bg-[var(--gold)]/15 text-[var(--gold)] text-xs border border-[var(--gold)]/30">Sem foto</span>}
+              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--gold)] text-[var(--gold)] text-xs font-semibold uppercase tracking-wider cursor-pointer">{newPhoto ? 'Trocar foto' : 'Adicionar foto'}<input type="file" accept="image/*" hidden onChange={(e) => setNewPhoto(e.target.files?.[0] ?? null)} /></label>
+            </div>)}
           <Field label="Nome completo *"><input value={form.full_name} onChange={set('full_name')} className={inputCls} /></Field>
           <div className="grid sm:grid-cols-2 gap-4">
             <Field label="E-mail" hint="Quando o aluno se cadastrar com este e-mail, o acesso dele é vinculado automaticamente."><input type="email" value={form.email} onChange={set('email')} className={inputCls} /></Field>

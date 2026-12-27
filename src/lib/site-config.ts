@@ -47,3 +47,11 @@ export function focusStyle(f?: Focus): React.CSSProperties {
   const v = f ?? DEFAULT_FOCUS
   return { objectPosition: `${v.x}% ${v.y}%`, transform: v.zoom && v.zoom !== 1 ? `scale(${v.zoom})` : undefined, transformOrigin: `${v.x}% ${v.y}%` }
 }
+
+/** Enquadramento padrão por foto (as 3 primeiras da galeria vêm com faixa no topo; o zoom ancorado na base corta essa faixa) */
+export function defaultFocus(slot: string): Focus {
+  if (slot === 'hero') return { x: 50, y: 15, zoom: 1 }
+  if (slot === 'perfil') return { x: 50, y: 30, zoom: 1 }
+  if (['galeria1', 'galeria2', 'galeria3'].includes(slot)) return { x: 50, y: 100, zoom: 1.22 }
+  return { x: 50, y: 25, zoom: 1 }
+}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, RotateCcw, Loader2, Crop } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
-import { DEFAULT_FOCUS, focusStyle, type Focus, type FocusMap } from '@/lib/site-config'
+import { defaultFocus, focusStyle, type Focus, type FocusMap } from '@/lib/site-config'
 import { createClient } from '@/lib/supabase/client'
 import { PHOTO_SLOTS, withFallbacks, type PhotoSlotKey, type SitePhotos } from '@/lib/site-photos'
 import { salvarFoto, salvarConfig } from '@/app/admin/configuracoes/actions'
@@ -28,7 +28,7 @@ export function FotosDoSite() {
   const [msg, setMsg] = useState<{ type: 'ok' | 'erro'; text: string } | null>(null)
   const [focus, setFocus] = useState<FocusMap>({})
   const [edit, setEdit] = useState<PhotoSlotKey | null>(null)
-  const [draft, setDraft] = useState<Focus>(DEFAULT_FOCUS)
+  const [draft, setDraft] = useState<Focus>({ x: 50, y: 50, zoom: 1 })
   const inputs = useRef<Partial<Record<PhotoSlotKey, HTMLInputElement | null>>>({})
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function FotosDoSite() {
   }, [supabase])
 
   const ratio = (k: PhotoSlotKey) => (k === 'perfil' ? '1 / 1' : '3 / 4')
-  const initial = (k: PhotoSlotKey): Focus => focus[k] ?? (k === 'hero' ? { x: 50, y: 15, zoom: 1 } : k === 'perfil' ? { x: 50, y: 30, zoom: 1 } : { x: 50, y: 25, zoom: 1 })
+  const initial = (k: PhotoSlotKey): Focus => focus[k] ?? defaultFocus(k)
   function abrirEnquadre(k: PhotoSlotKey) { setDraft(initial(k)); setEdit(k) }
   async function salvarEnquadre() {
     if (!edit) return
@@ -171,7 +171,7 @@ export function FotosDoSite() {
               </label>))}
             <div className="flex gap-3">
               <button type="button" onClick={salvarEnquadre} disabled={busy !== null} className="px-6 py-3 rounded-lg bg-[var(--gold)] text-black text-sm font-semibold uppercase tracking-wider disabled:opacity-50">Salvar enquadramento</button>
-              <button type="button" onClick={() => setDraft(DEFAULT_FOCUS)} className="px-4 py-3 rounded-lg border border-[var(--gray-dark)] text-sm text-[var(--gray-text)]">Redefinir</button>
+              <button type="button" onClick={() => edit && setDraft(defaultFocus(edit))} className="px-4 py-3 rounded-lg border border-[var(--gray-dark)] text-sm text-[var(--gray-text)]">Redefinir</button>
             </div>
           </div>)}
       </Modal>

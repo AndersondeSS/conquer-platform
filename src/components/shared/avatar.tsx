@@ -35,6 +35,18 @@ async function quadrada(file: File, lado = 600): Promise<Blob> {
   return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Falha ao preparar a foto.'))), 'image/jpeg', 0.88))
 }
 
+export async function enviarAvatar(supabase: ReturnType<typeof useSupabase>, studentId: string, file: File, oldPath?: string | null) {
+  if (!file.type.startsWith('image/')) throw new Error('Escolha uma imagem (JPG, PNG ou WebP).')
+  const blob = await quadrada(file)
+  const np = `${studentId}/avatar-${Date.now()}.jpg`
+  const up = await supabase.storage.from('avatars').upload(np, blob, { contentType: 'image/jpeg' })
+  if (up.error) throw new Error('Não foi possível enviar a foto.')
+  const { error } = await supabase.rpc('set_student_avatar', { p_student: studentId, p_path: np })
+  if (error) throw new Error('Não foi possível salvar a foto.')
+  if (oldPath) await supabase.storage.from('avatars').remove([oldPath])
+  return np
+}
+
 /** Foto de perfil do aluno: recorta em quadrado, envia e atualiza o cadastro */
 export function AvatarUpload({ studentId, path, name, onChange, size = 88 }: { studentId: string; path?: string | null; name?: string | null; onChange?: (p: string | null) => void; size?: number }) {
   const supabase = useSupabase()
@@ -48,14 +60,7 @@ export function AvatarUpload({ studentId, path, name, onChange, size = 88 }: { s
     if (!file) return
     setErr(''); setBusy(true)
     try {
-      if (!file.type.startsWith('image/')) throw new Error('Escolha uma imagem (JPG, PNG ou WebP).')
-      const blob = await quadrada(file)
-      const np = `${studentId}/avatar-${Date.now()}.jpg`
-      const up = await supabase.storage.from('avatars').upload(np, blob, { contentType: 'image/jpeg' })
-      if (up.error) throw new Error('Não foi possível enviar a foto.')
-      const { error } = await supabase.rpc('set_student_avatar', { p_student: studentId, p_path: np })
-      if (error) throw new Error('Não foi possível salvar a foto.')
-      if (cur) await supabase.storage.from('avatars').remove([cur])
+      const np = await enviarAvatar(supabase, studentId, file, cur)
       setCur(np); onChange?.(np)
     } catch (e) { setErr(e instanceof Error ? e.message : 'Erro ao enviar.') }
     setBusy(false)

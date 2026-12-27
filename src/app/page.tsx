@@ -4,7 +4,7 @@ import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, Shield, Smartphone, Che
 import { Button } from '@/components/ui/button'
 import { getSitePhotos } from '@/lib/get-site-photos'
 import { getSiteSettings } from '@/lib/get-site-settings'
-import { waLink, igUrl, handle, focusStyle } from '@/lib/site-config'
+import { waLink, igUrl, handle, focusStyle, defaultFocus } from '@/lib/site-config'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -131,7 +131,7 @@ export default async function HomePage() {
                 fill
                 sizes="(min-width: 1024px) 448px, 90vw"
                 className="object-cover"
-                style={focusStyle(focus.hero ?? { x: 50, y: 15, zoom: 1 })}
+                style={focusStyle(focus.hero ?? defaultFocus('hero'))}
                 priority
               />
               <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[var(--black)]/70 to-transparent" />
@@ -149,7 +149,7 @@ export default async function HomePage() {
               alt="Jorge Hudson — Personal Trainer"
               fill
               className="object-cover"
-              style={focusStyle(focus.perfil ?? { x: 50, y: 30, zoom: 1 })}
+              style={focusStyle(focus.perfil ?? defaultFocus('perfil'))}
             />
           </div>
           <div>
@@ -214,7 +214,7 @@ export default async function HomePage() {
                   alt={img.alt}
                   fill
                   className="object-cover"
-                  style={focusStyle(focus[img.key] ?? { x: 50, y: 25, zoom: 1 })}
+                  style={focusStyle(focus[img.key] ?? defaultFocus(img.key))}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               </div>
