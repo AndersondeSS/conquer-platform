@@ -1,18 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, Users, Pencil, Trash2, MessageCircle } from 'lucide-react'
+import { Plus, Search, Users, Pencil, Trash2, MessageCircle, KeyRound } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { useSession } from '@/lib/use-session'
 import { dateBR } from '@/lib/format'
+import { AccessModal, api, type Credentials } from '@/components/admin/access-modal'
 
 type Plan = { id: string; name: string }
 type Student = {
   id: string; full_name: string | null; email: string | null; phone: string | null; goal: string | null
-  status: string; plan_id: string | null; date_of_birth: string | null; notes: string | null; enrollment_date: string | null
+  status: string; plan_id: string | null; profile_id: string | null; date_of_birth: string | null; notes: string | null; enrollment_date: string | null
   plans: { name: string } | null
 }
 
@@ -39,10 +40,12 @@ export default function AlunosPage() {
   const [form, setForm] = useState(empty)
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
+  const [cred, setCred] = useState<Credentials | null>(null)
+  const [busyId, setBusyId] = useState('')
 
   const load = useCallback(async () => {
     const [s, p] = await Promise.all([
-      supabase.from('students').select('id, full_name, email, phone, goal, status, plan_id, date_of_birth, notes, enrollment_date, plans(name)').order('created_at', { ascending: false }),
+      supabase.from('students').select('id, full_name, email, phone, goal, status, plan_id, profile_id, date_of_birth, notes, enrollment_date, plans(name)').order('created_at', { ascending: false }),
       supabase.from('plans').select('id, name').eq('is_active', true).order('name'),
     ])
     setRows((s.data as unknown as Student[]) ?? [])
@@ -87,6 +90,23 @@ export default function AlunosPage() {
     setOpen(false); load()
   }
 
+  async function criarAcesso(r: Student) {
+    if (!r.email) return alert('Cadastre o e-mail do aluno primeiro (botão editar). Ele será o login.')
+    setBusyId(r.id)
+    const { ok, data } = await api('/api/usuarios/criar', { student_id: r.id, role: 'student' })
+    setBusyId('')
+    if (!ok) return alert(data.error ?? 'Erro ao criar acesso.')
+    setCred({ name: r.full_name ?? '', email: data.email, password: data.password, phone: r.phone }); load()
+  }
+  async function novaSenha(r: Student) {
+    if (!r.profile_id || !confirm(`Gerar uma nova senha temporária para ${r.full_name}? A senha atual deixa de valer.`)) return
+    setBusyId(r.id)
+    const { ok, data } = await api('/api/usuarios/senha', { user_id: r.profile_id })
+    setBusyId('')
+    if (!ok) return alert(data.error ?? 'Erro ao redefinir.')
+    setCred({ name: r.full_name ?? '', email: r.email ?? '', password: data.password, phone: r.phone, title: 'Nova senha gerada' })
+  }
+
   async function remove(r: Student) {
     if (!confirm(`Excluir ${r.full_name}? Treinos, avaliações e pagamentos dele também serão apagados.`)) return
     const { error } = await supabase.from('students').delete().eq('id', r.id)
@@ -127,7 +147,7 @@ export default function AlunosPage() {
                   <tr key={r.id} className="border-b border-[var(--gray-dark)] last:border-0 hover:bg-white/[0.02]">
                     <td className="px-5 py-4">
                       <div className="font-medium">{r.full_name}</div>
-                      <div className="text-xs text-[var(--gray-text)]">{r.email || r.phone || '—'}</div>
+                      <div className="text-xs text-[var(--gray-text)]">{r.email || r.phone || '—'}{r.profile_id && <span className="ml-2 text-green-400">· com acesso</span>}</div>
                     </td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{r.goal || '—'}</td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{r.plans?.name || '—'}</td>
@@ -136,6 +156,7 @@ export default function AlunosPage() {
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
                         {r.phone && <a title="WhatsApp" target="_blank" rel="noreferrer" href={`https://wa.me/55${r.phone.replace(/\D/g, '').replace(/^55/, '')}`} className="p-2 text-[var(--gray-text)] hover:text-green-400"><MessageCircle className="w-4 h-4" /></a>}
+                        <button title={r.profile_id ? 'Gerar nova senha' : 'Criar acesso (login)'} disabled={busyId === r.id} onClick={() => (r.profile_id ? novaSenha(r) : criarAcesso(r))} className={`p-2 hover:text-[var(--gold)] disabled:opacity-40 ${r.profile_id ? 'text-green-400' : 'text-[var(--gray-text)]'}`}><KeyRound className="w-4 h-4" /></button>
                         <button title="Editar" onClick={() => openEdit(r)} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Pencil className="w-4 h-4" /></button>
                         <button title="Excluir" onClick={() => remove(r)} className="p-2 text-[var(--gray-text)] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                       </div>
@@ -169,6 +190,7 @@ export default function AlunosPage() {
           </div>
         </form>
       </Modal>
+      <AccessModal c={cred} onClose={() => setCred(null)} />
     </div>
   )
 }

@@ -40,15 +40,22 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && (isAuthPage || isAdminPage)) {
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+  if (user && (isAuthPage || isAdminPage || isAlunoPage)) {
+    const { data: profile } = await supabase.from('profiles').select('role, is_active').eq('id', user.id).maybeSingle()
+    if (profile?.is_active === false) {
+      if (isAuthPage) return supabaseResponse
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = '?erro=bloqueado'
+      return NextResponse.redirect(url)
+    }
     const isStudent = profile?.role === 'student'
     if (isStudent && isAdminPage) {
       const url = request.nextUrl.clone()
       url.pathname = '/aluno/treinos'
       return NextResponse.redirect(url)
     }
-    if (isAuthPage) {
+    if (isAuthPage && !request.nextUrl.searchParams.get('erro')) {
       const url = request.nextUrl.clone()
       url.pathname = isStudent ? '/aluno/treinos' : '/admin'
       return NextResponse.redirect(url)

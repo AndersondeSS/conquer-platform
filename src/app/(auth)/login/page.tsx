@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -13,6 +13,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('erro') === 'bloqueado') { setError('Seu acesso está bloqueado. Fale com o seu personal.'); createClient().auth.signOut() }
+  }, [])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -29,7 +32,13 @@ export default function LoginPage() {
       setLoading(false)
       return
     }
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle()
+    const { data: profile } = await supabase.from('profiles').select('role, is_active').eq('id', data.user.id).maybeSingle()
+    if (profile?.is_active === false) {
+      await supabase.auth.signOut()
+      setError('Seu acesso está bloqueado. Fale com o seu personal.')
+      setLoading(false)
+      return
+    }
     router.replace(profile?.role === 'student' ? '/aluno/treinos' : '/admin')
     router.refresh()
   }
