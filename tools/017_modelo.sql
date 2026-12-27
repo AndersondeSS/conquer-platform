@@ -61,7 +61,7 @@ CREATE POLICY ei_staff_upd ON storage.objects FOR UPDATE TO authenticated USING 
 CREATE POLICY ei_staff_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'exercise-images' AND public.is_staff());
 
 -- Ilustrações provisórias CC0 (Open Exercise Illustrations). Entram como PENDENTES: o aluno só vê após aprovação.
--- Casamento só por exercícios inequívocos (nome + equipamento + movimento). Nada é sobrescrito.
+-- Casamento só por exercícios inequívocos (inclui os cadastrados por você com o mesmo nome) (nome + equipamento + movimento). Nada é sobrescrito.
 INSERT INTO public.exercise_media
   (exercise_id, organization_id, media_type, role, media_url, source_name, source_url, source_ref, author,
    license_name, license_url, attribution_text, commercial_use_allowed, modification_allowed,
@@ -74,5 +74,5 @@ SELECT e.id, e.organization_id, 'image', v.role, v.url, 'Open Exercise Illustrat
 FROM (VALUES
 /*VALORES*/
 ) AS v(ename, role, is_primary, ord, url, sha, w, h, ref)
-JOIN public.exercises e ON lower(e.name) = lower(v.ename) AND e.organization_id IS NULL
+JOIN public.exercises e ON lower(e.name) = lower(v.ename)
 ON CONFLICT (exercise_id, source_name, source_ref) DO NOTHING;

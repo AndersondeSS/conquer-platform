@@ -61,7 +61,7 @@ CREATE POLICY ei_staff_upd ON storage.objects FOR UPDATE TO authenticated USING 
 CREATE POLICY ei_staff_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'exercise-images' AND public.is_staff());
 
 -- Ilustrações provisórias CC0 (Open Exercise Illustrations). Entram como PENDENTES: o aluno só vê após aprovação.
--- Casamento só por exercícios inequívocos (nome + equipamento + movimento). Nada é sobrescrito.
+-- Casamento só por exercícios inequívocos (inclui os cadastrados por você com o mesmo nome) (nome + equipamento + movimento). Nada é sobrescrito.
 INSERT INTO public.exercise_media
   (exercise_id, organization_id, media_type, role, media_url, source_name, source_url, source_ref, author,
    license_name, license_url, attribution_text, commercial_use_allowed, modification_allowed,
@@ -267,5 +267,5 @@ FROM (VALUES
 ('Sustentação na barra','primary',true,0,'/conquer-exercises/antebracos/sustentacao-na-barra/hold.webp','0f97e8cb354ff9881fe355ce06afc951812056119f050df6ab575d609c005815',1536,1024,'dead-hang/hold'),
 ('Pinça com anilhas','primary',true,0,'/conquer-exercises/antebracos/pinca-com-anilhas/hold.webp','6b30d561767acbfc489e94702cbee7e308a8f6524e8e6a572754366b141ad9f0',1536,1024,'plate-pinch-hold/hold')
 ) AS v(ename, role, is_primary, ord, url, sha, w, h, ref)
-JOIN public.exercises e ON lower(e.name) = lower(v.ename) AND e.organization_id IS NULL
+JOIN public.exercises e ON lower(e.name) = lower(v.ename)
 ON CONFLICT (exercise_id, source_name, source_ref) DO NOTHING;
