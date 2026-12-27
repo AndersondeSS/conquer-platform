@@ -2,11 +2,20 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { getSiteSettings } from '@/lib/get-site-settings'
 import { PwaRegister } from '@/components/shared/pwa'
+import { SITE_URL } from '@/lib/site-url'
+
+const TITLE = 'CONQUER FIT | Personal Trainer em Manaus — Jorge Hudson'
+const DESC = 'Personal trainer em Manaus: treino personalizado, avaliação InBody e acompanhamento da sua evolução com Jorge Hudson. Agende sua avaliação.'
 
 export const metadata: Metadata = {
-  title: 'CONQUER FIT | Personal Trainer Jorge Hudson',
-  description: 'Plataforma fitness completa para treinos, avaliações e acompanhamento personalizado.',
-  keywords: ['personal trainer', 'fitness', 'treino', 'Manaus', 'Jorge Hudson', 'CONQUER FIT'],
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESC,
+  keywords: ['personal trainer Manaus', 'personal trainer', 'treino personalizado', 'avaliação InBody', 'musculação', 'Jorge Hudson', 'CONQUER FIT'],
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true },
+  openGraph: { type: 'website', locale: 'pt_BR', url: '/', siteName: 'CONQUER FIT', title: TITLE, description: DESC },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESC },
   manifest: '/manifest.webmanifest',
   applicationName: 'CONQUER FIT',
   appleWebApp: { capable: true, title: 'CONQUER FIT', statusBarStyle: 'black-translucent' },

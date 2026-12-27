@@ -4,7 +4,8 @@ import { getSitePhotos } from '@/lib/get-site-photos'
 import { getSiteSettings } from '@/lib/get-site-settings'
 import { BackgroundVideo } from '@/components/shared/background-video'
 import { Logo } from '@/components/shared/logo'
-import { waLink, igUrl, handle, defaultFocus, mediaOpt } from '@/lib/site-config'
+import { waLink, waDigits, igUrl, handle, defaultFocus, mediaOpt } from '@/lib/site-config'
+import { SITE_URL } from '@/lib/site-url'
 import { SlotMedia } from '@/components/shared/slot-media'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
 
@@ -52,8 +53,22 @@ export default async function HomePage() {
 
   const pill = 'inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold uppercase tracking-wide transition-all hover:-translate-y-0.5'
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: 'CONQUER FIT — Personal Trainer Jorge Hudson',
+    description: 'Personal trainer em Manaus: treino personalizado, avaliação InBody e acompanhamento da evolução.',
+    url: SITE_URL,
+    telephone: waDigits(contact.whatsapp) ? `+${waDigits(contact.whatsapp)}` : undefined,
+    areaServed: { '@type': 'City', name: 'Manaus' },
+    address: { '@type': 'PostalAddress', addressLocality: 'Manaus', addressRegion: 'AM', addressCountry: 'BR' },
+    founder: { '@type': 'Person', name: 'Jorge Hudson dos Santos', jobTitle: 'Personal Trainer' },
+    sameAs: [IG],
+  }
+
   return (
     <div className="min-h-screen bg-[var(--black)] text-[var(--white)] overflow-x-hidden">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       {/* Navbar */}
       <nav className="fixed top-0 w-full z-50 backdrop-blur-xl bg-[var(--black)]/80 border-b border-[var(--gray-dark)]/60">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
