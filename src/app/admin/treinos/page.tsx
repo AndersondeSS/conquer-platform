@@ -115,7 +115,7 @@ export default function TreinosPage() {
           {templates.length > 0 && <Field label="Começar de um modelo (opcional)" hint="Copia todos os exercícios do modelo; depois você ajusta para este aluno."><select value={form.template_id} onChange={(e) => { const t = templates.find((x) => x.id === e.target.value); setForm({ ...form, template_id: e.target.value, name: form.name || t?.name || '' }) }} className={inputCls}><option value="">Em branco</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>}
           <Field label="Nome do treino *"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex.: Hipertrofia - Fase 1" className={inputCls} /></Field>
           <div className="grid sm:grid-cols-2 gap-4">
-            {!form.template_id && <Field label="Divisão"><select value={form.split_type} onChange={(e) => setForm({ ...form, split_type: e.target.value })} className={inputCls}>{['AB', 'ABC', 'ABCD', 'ABCDE', 'Full Body'].map((s) => <option key={s}>{s}</option>)}</select></Field>}
+            {!form.template_id && <Field label="Divisão"><select value={form.split_type} onChange={(e) => setForm({ ...form, split_type: e.target.value })} className={inputCls}>{['AB', 'ABC', 'ABCD', 'ABCDE', 'ABCDEF', 'Full Body'].map((s) => <option key={s}>{s}</option>)}</select></Field>}
             <Field label="Início"><input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} className={inputCls} /></Field>
           </div>
           {err && <Notice type="erro">{err}</Notice>}

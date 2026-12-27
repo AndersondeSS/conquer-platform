@@ -16,7 +16,7 @@ type WE = { id: string; day_label: string; order_index: number; sets: number | n
 type Ex = { id: string; name: string; muscle_group: string }
 type Form = { exercise_id: string; sets: string; reps: string; rest_seconds: string; load_kg: string; rpe: string; notes: string; superset_group: string }
 
-const DAYS: Record<string, string[]> = { AB: ['A', 'B'], ABC: ['A', 'B', 'C'], ABCD: ['A', 'B', 'C', 'D'], ABCDE: ['A', 'B', 'C', 'D', 'E'], 'Full Body': ['A'] }
+const DAYS: Record<string, string[]> = { AB: ['A', 'B'], ABC: ['A', 'B', 'C'], ABCD: ['A', 'B', 'C', 'D'], ABCDE: ['A', 'B', 'C', 'D', 'E'], ABCDEF: ['A', 'B', 'C', 'D', 'E', 'F'], 'Full Body': ['A'] }
 const EMPTY: Form = { exercise_id: '', sets: '3', reps: '12', rest_seconds: '60', load_kg: '', rpe: '', notes: '', superset_group: '' }
 
 export default function TreinoBuilder({ params }: { params: Promise<{ id: string }> }) {
@@ -43,10 +43,12 @@ export default function TreinoBuilder({ params }: { params: Promise<{ id: string
     const [p, i, e] = await Promise.all([
       supabase.from('workout_plans').select('id, name, split_type, status, notes, start_date, weeks, progression_type, progression_step, is_template, students(full_name)').eq('id', id).maybeSingle(),
       supabase.from('workout_exercises').select('id, day_label, order_index, sets, reps, rest_seconds, load_kg, rpe, notes, superset_group, exercises(name, muscle_group)').eq('workout_plan_id', id).order('order_index'),
-      supabase.from('exercises').select('id, name, muscle_group').order('muscle_group').order('name'),
+      supabase.from('exercises').select('id, name, muscle_group, is_active').order('muscle_group').order('name'),
     ])
     const pl = p.data as unknown as Plan | null
-    setPlan(pl); setItems((i.data as unknown as WE[]) ?? []); setExercises(e.data ?? [])
+    let exs = (e.data as unknown as (Ex & { is_active?: boolean | null })[]) ?? []
+    if (e.error) exs = ((await supabase.from('exercises').select('id, name, muscle_group').order('muscle_group').order('name')).data as unknown as Ex[]) ?? []
+    setPlan(pl); setItems((i.data as unknown as WE[]) ?? []); setExercises(exs.filter((x) => (x as { is_active?: boolean | null }).is_active !== false))
     if (pl) setProg({ weeks: String(pl.weeks ?? 1), type: pl.progression_type ?? 'none', step: String(pl.progression_step ?? 0).replace('.', ','), start: pl.start_date ?? '' })
   }, [supabase, id])
   useEffect(() => { load() }, [load])
