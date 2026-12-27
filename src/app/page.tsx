@@ -4,6 +4,7 @@ import { Dumbbell, ClipboardCheck, TrendingUp, Calendar, Shield, Smartphone, Che
 import { Button } from '@/components/ui/button'
 import { getSitePhotos } from '@/lib/get-site-photos'
 import { getSiteSettings } from '@/lib/get-site-settings'
+import { BackgroundVideo } from '@/components/shared/background-video'
 import { waLink, igUrl, handle, focusStyle, defaultFocus } from '@/lib/site-config'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
 
@@ -52,7 +53,7 @@ const features = [
 
 export default async function HomePage() {
   const photos = await getSitePhotos()
-  const { contact, features: flags, focus } = await getSiteSettings()
+  const { contact, features: flags, focus, heroVideo } = await getSiteSettings()
   const WA = waLink(contact.whatsapp)
   const IG = igUrl(contact.instagram)
   const gallery = (['galeria1', 'galeria2', 'galeria3', 'galeria4'] as const).map((k) => ({
@@ -89,6 +90,7 @@ export default async function HomePage() {
       <section className="relative min-h-screen flex items-center pt-24 pb-16 overflow-hidden">
         <div className="absolute inset-0">
           <Image src={photos.hero} alt="" fill sizes="100vw" className="object-cover object-top blur-3xl scale-125 opacity-25" aria-hidden />
+          <BackgroundVideo v={heroVideo.site} />
           <div className="absolute inset-0 bg-gradient-to-b from-[var(--black)]/70 via-[var(--black)]/60 to-[var(--black)]" />
         </div>
 

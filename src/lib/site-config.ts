@@ -55,3 +55,33 @@ export function defaultFocus(slot: string): Focus {
   if (['galeria1', 'galeria2', 'galeria3'].includes(slot)) return { x: 50, y: 100, zoom: 1.22 }
   return { x: 50, y: 25, zoom: 1 }
 }
+
+/** Vídeo de fundo escolhido pelo administrador (site = página inicial pública; system = login e telas iniciais do sistema) */
+export type ScreenVideo = { enabled: boolean; path: string; url: string; overlay: number }
+export type HeroVideo = { site: ScreenVideo; system: ScreenVideo }
+export const DEFAULT_SCREEN_VIDEO: ScreenVideo = { enabled: false, path: '', url: '', overlay: 55 }
+export const DEFAULT_HERO_VIDEO: HeroVideo = { site: DEFAULT_SCREEN_VIDEO, system: DEFAULT_SCREEN_VIDEO }
+
+export function mergeHeroVideo(v: Partial<HeroVideo> | null | undefined): HeroVideo {
+  return { site: { ...DEFAULT_SCREEN_VIDEO, ...(v?.site ?? {}) }, system: { ...DEFAULT_SCREEN_VIDEO, ...(v?.system ?? {}) } }
+}
+
+export type VideoSource = { kind: 'file' | 'iframe'; src: string }
+/** Resolve o vídeo: arquivo enviado, MP4 direto, YouTube ou Vimeo (Instagram não funciona como fundo) */
+export function videoSource(v: ScreenVideo | null | undefined): VideoSource | null {
+  if (!v?.enabled) return null
+  if (v.path) return { kind: 'file', src: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/site-videos/${v.path}` }
+  const raw = v.url?.trim()
+  if (!raw) return null
+  try {
+    const u = new URL(raw)
+    const h = u.hostname.replace(/^www\.|^m\./, '')
+    if (/\.(mp4|webm|mov)$/i.test(u.pathname)) return { kind: 'file', src: raw }
+    let id: string | null | undefined = null
+    if (h === 'youtu.be') id = u.pathname.slice(1)
+    else if (h === 'youtube.com') id = u.searchParams.get('v') ?? u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)?.[1]
+    if (id) return { kind: 'iframe', src: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&modestbranding=1&playsinline=1&rel=0&showinfo=0` }
+    if (h === 'vimeo.com') { const vid = u.pathname.match(/\/(\d+)/)?.[1]; if (vid) return { kind: 'iframe', src: `https://player.vimeo.com/video/${vid}?background=1&autoplay=1&loop=1&muted=1` } }
+  } catch { /* link inválido */ }
+  return null
+}

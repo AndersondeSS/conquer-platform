@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { LayoutDashboard, Users, CalendarDays, Wallet, AlertTriangle } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { PageHeader, Empty } from '@/components/ui/form'
+import { SystemVideoBanner } from '@/components/shared/system-video'
 import { useSession } from '@/lib/use-session'
 import { brl, isoToManaus, manausToISO, addDays, timeBR, todayISO } from '@/lib/format'
 
@@ -45,6 +46,7 @@ export default function AdminDashboard() {
 
   return (
     <div>
+      <SystemVideoBanner title={`Olá${session?.name ? ', ' + session.name.split(' ')[0] : ''}`} subtitle="Resumo da operação" />
       <PageHeader icon={LayoutDashboard} title={`Olá${session?.name ? ', ' + session.name.split(' ')[0] : ''}`} subtitle="Resumo da operação" />
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         {stats.map((s) => (

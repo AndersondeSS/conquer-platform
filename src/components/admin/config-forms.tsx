@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Globe, Link2, Palette, Video, LayoutTemplate, Save } from 'lucide-react'
+import { Globe, Link2, Palette, Video, LayoutTemplate, Save, Film } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Field, Notice, inputCls } from '@/components/ui/form'
 import { useSupabase } from '@/lib/use-session'
 import { salvarConfig } from '@/app/admin/configuracoes/actions'
-import { DEFAULT_CONTACT, DEFAULT_FEATURES, DEFAULT_MENTORIA, DEFAULT_THEME, THEME_PRESETS, handle, waLink, waPretty, type Contact, type Features, type Mentoria, type Theme } from '@/lib/site-config'
+import { DEFAULT_CONTACT, DEFAULT_FEATURES, DEFAULT_MENTORIA, DEFAULT_THEME, THEME_PRESETS, handle, waLink, waPretty, type Contact, type Features, type Mentoria, type Theme, DEFAULT_HERO_VIDEO, DEFAULT_SCREEN_VIDEO, mergeHeroVideo, videoSource, type HeroVideo, type ScreenVideo } from '@/lib/site-config'
 
 type Msg = { t: 'ok' | 'erro'; s: string } | null
 
@@ -38,7 +38,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
   )
 }
 
-async function save(key: 'contact' | 'theme' | 'features' | 'mentoria', value: Record<string, unknown>, setMsg: (m: Msg) => void, setBusy: (b: boolean) => void, ok: string) {
+async function save(key: 'contact' | 'theme' | 'features' | 'mentoria' | 'hero_video', value: Record<string, unknown>, setMsg: (m: Msg) => void, setBusy: (b: boolean) => void, ok: string) {
   setBusy(true); setMsg(null)
   const r = await salvarConfig(key, value)
   setBusy(false)
@@ -137,6 +137,75 @@ export function MentoriaForm() {
         </div>
       </div>
       <SaveBar busy={busy} msg={msg} onSave={() => save('mentoria', { ...m }, setMsg, setBusy, 'Mentoria salva.')} />
+    </Card>
+  )
+}
+
+
+function VideoSlot({ title, hint, v, setV }: { title: string; hint: string; v: ScreenVideo; setV: (n: ScreenVideo) => void }) {
+  const supabase = useSupabase()
+  const [up, setUp] = useState(false)
+  const [err, setErr] = useState('')
+  const src = videoSource({ ...v, enabled: true })
+
+  async function pick(file: File | undefined) {
+    if (!file) return
+    setErr('')
+    if (file.size > 50 * 1024 * 1024) return setErr('O vídeo passa de 50 MB. Reduza o tamanho ou use um link do YouTube.')
+    setUp(true)
+    const ext = (file.name.split('.').pop() ?? 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const np = `${crypto.randomUUID()}.${ext}`
+    const r = await supabase.storage.from('site-videos').upload(np, file, { contentType: file.type || 'video/mp4' })
+    setUp(false)
+    if (r.error) return setErr('Não foi possível enviar o vídeo: ' + r.error.message)
+    if (v.path) await supabase.storage.from('site-videos').remove([v.path])
+    setV({ ...v, path: np, url: '', enabled: true })
+  }
+  async function remover() {
+    if (v.path) await supabase.storage.from('site-videos').remove([v.path])
+    setV({ ...v, path: '', url: '', enabled: false })
+  }
+
+  return (
+    <div className="p-4 rounded-xl border border-[var(--gray-dark)] space-y-4">
+      <Toggle label={title} hint={hint} checked={v.enabled} onChange={(c) => setV({ ...v, enabled: c })} />
+      <div className="grid md:grid-cols-2 gap-4">
+        <Field label="Enviar vídeo (MP4, até 50 MB)">
+          <input type="file" accept="video/mp4,video/webm,video/quicktime" disabled={up} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} className="block w-full text-sm text-[var(--gray-text)] file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-[var(--gold)] file:text-black file:font-semibold" />
+        </Field>
+        <Field label="ou link (YouTube, Vimeo ou MP4 direto)"><input value={v.url} onChange={(e) => setV({ ...v, url: e.target.value, path: v.path && e.target.value ? '' : v.path })} placeholder="https://youtube.com/watch?v=..." className={inputCls} /></Field>
+      </div>
+      <Field label={`Escurecer o vídeo (${v.overlay}%) — melhora a leitura dos textos`}><input type="range" min={0} max={90} value={v.overlay} onChange={(e) => setV({ ...v, overlay: Number(e.target.value) })} className="w-full accent-[var(--gold)]" /></Field>
+      {up && <p className="text-xs text-[var(--gold)]">Enviando vídeo...</p>}
+      {err && <Notice type="erro">{err}</Notice>}
+      {src && (
+        <div className="space-y-2">
+          <div className="relative h-40 rounded-xl overflow-hidden bg-black">
+            {src.kind === 'file' ? <video key={src.src} src={src.src} muted loop autoPlay playsInline className="w-full h-full object-cover" style={{ opacity: 1 - v.overlay / 100 * 0.9 }} /> : <p className="p-4 text-xs text-[var(--gray-text)]">Vídeo por link: a prévia aparece no site depois de salvar.</p>}
+          </div>
+          <button type="button" onClick={remover} className="text-xs text-red-400 hover:underline">Remover vídeo</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function VideoTelaForm() {
+  const [h, setH] = useState<HeroVideo>(DEFAULT_HERO_VIDEO)
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState(false)
+  const supabase = useSupabase()
+  useEffect(() => { supabase.from('site_settings').select('value').eq('key', 'hero_video').maybeSingle().then(({ data }) => { if (data?.value) setH(mergeHeroVideo(data.value as Partial<HeroVideo>)) }) }, [supabase])
+  void DEFAULT_SCREEN_VIDEO
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Film className="w-5 h-5 text-[var(--gold)]" /> Vídeo de Fundo</h2>
+      <p className="text-xs text-[var(--gray-text)] mb-4">Escolha um vídeo que toca em loop, sem som, no fundo das telas iniciais. Prefira vídeos curtos (10 a 30 segundos) e leves.</p>
+      <div className="space-y-4">
+        <VideoSlot title="Vídeo na página inicial do site" hint="Aparece no fundo da primeira tela do site público" v={h.site} setV={(n) => setH((p) => ({ ...p, site: n }))} />
+        <VideoSlot title="Vídeo no sistema (login e telas iniciais)" hint="Aparece no fundo da tela de login e na faixa de boas-vindas do painel e do portal do aluno" v={h.system} setV={(n) => setH((p) => ({ ...p, system: n }))} />
+      </div>
+      <SaveBar busy={busy} msg={msg} onSave={() => save('hero_video', JSON.parse(JSON.stringify(h)), setMsg, setBusy, 'Vídeo salvo! O site e o sistema já usam a nova configuração.')} />
     </Card>
   )
 }

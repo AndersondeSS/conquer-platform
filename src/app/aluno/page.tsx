@@ -6,6 +6,7 @@ import { Check, Dumbbell, ClipboardCheck, Camera, Archive, DollarSign, Calendar,
 import { Card } from '@/components/ui/card'
 import { Empty } from '@/components/ui/form'
 import { useStudent } from '@/lib/use-student'
+import { SystemVideoBanner } from '@/components/shared/system-video'
 import { Avatar } from '@/components/shared/avatar'
 import { addDays, isoToManaus, todayISO, weekStart } from '@/lib/format'
 
@@ -38,6 +39,7 @@ export default function AlunoHome() {
   const total = days.filter((d) => done.has(d)).length
   return (
     <div className="max-w-2xl space-y-6">
+      <SystemVideoBanner title={`Olá, ${(me.full_name ?? '').split(' ')[0]}!`} subtitle="Bom treino hoje" />
       <div className="flex items-center gap-4"><Avatar path={me.avatar_path} name={me.full_name} size={56} /><h1 className="text-2xl font-bold font-[family-name:var(--font-heading)]">Olá, {(me.full_name ?? '').split(' ')[0]}!</h1></div>
       <Card>
         <p className="text-sm font-semibold mb-4">Frequência de treinos <span className="text-[var(--gray-text)] font-normal">· {total} nesta semana</span></p>

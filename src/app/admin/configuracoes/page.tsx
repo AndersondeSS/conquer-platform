@@ -1,7 +1,7 @@
 import { Settings, ImagePlus } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { FotosDoSite } from '@/components/admin/fotos-do-site'
-import { ContactForm, FeaturesForm, MentoriaForm, ThemeForm } from '@/components/admin/config-forms'
+import { ContactForm, FeaturesForm, MentoriaForm, ThemeForm, VideoTelaForm } from '@/components/admin/config-forms'
 
 export default function ConfiguracoesPage() {
   return (
@@ -15,6 +15,7 @@ export default function ConfiguracoesPage() {
           <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><ImagePlus className="w-5 h-5 text-[var(--gold)]" /> Fotos do Site</h2>
           <FotosDoSite />
         </Card>
+        <VideoTelaForm />
         <ContactForm />
         <ThemeForm />
         <FeaturesForm />
