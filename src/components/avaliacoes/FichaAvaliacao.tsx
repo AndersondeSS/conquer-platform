@@ -18,6 +18,7 @@ export function FichaAvaliacao({ rows, gender, onSaveSex }: { rows: Assessment[]
   const cur = asc.find((r) => r.id === id) ?? asc[asc.length - 1]
   const prev = cur ? [...asc].reverse().find((r) => r.assessment_date < cur.assessment_date && r.inbody && (r.inbody.seg_lean || r.inbody.seg_fat)) ?? null : null
   const [img, setImg] = useState<string | null>(null)
+  const [layout, setLayout] = useState<'side' | 'single'>('side')
   useEffect(() => {
     setImg(null)
     if (cur?.report_path) supabase.storage.from('assessment-reports').createSignedUrl(cur.report_path, 600).then(({ data }) => setImg(data?.signedUrl ?? null))
@@ -38,8 +39,17 @@ export function FichaAvaliacao({ rows, gender, onSaveSex }: { rows: Assessment[]
         {ib?.exam_id && <span>ID: <b className="text-[var(--white)]">{ib.exam_id}</b></span>}
         {ib?.score != null && <span>Pontuação InBody: <b className="text-[var(--gold)]">{ib.score}/100</b></span>}
       </div>
-      <Card><SegmentComparisonStatic a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} /></Card>
-      <Card><InBodyReport a={cur} skipHead /></Card>
+      {layout === 'single' ? (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <Card className="!p-3 sm:!p-4 lg:sticky lg:top-4"><SegmentComparisonStatic a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} layout={layout} onLayoutChange={setLayout} /></Card>
+          <Card><InBodyReport a={cur} skipHead /></Card>
+        </div>
+      ) : (
+        <>
+          <Card><SegmentComparisonStatic a={cur} previous={prev} studentGender={gender} reportUrl={img} onSaveSex={onSaveSex} layout={layout} onLayoutChange={setLayout} /></Card>
+          <Card><InBodyReport a={cur} skipHead /></Card>
+        </>
+      )}
     </div>
   )
 }
