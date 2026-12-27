@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard,
+  Activity,
   Users,
   ClipboardCheck,
   Dumbbell,
@@ -24,6 +25,7 @@ const navItems = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/alunos', label: 'Alunos', icon: Users },
   { href: '/admin/avaliacoes', label: 'Avaliações', icon: ClipboardCheck },
+  { href: '/admin/acompanhamento', label: 'Acompanhamento', icon: Activity },
   { href: '/admin/treinos', label: 'Treinos', icon: Dumbbell },
   { href: '/admin/exercicios', label: 'Exercícios', icon: Library },
   { href: '/admin/agenda', label: 'Agenda', icon: Calendar },

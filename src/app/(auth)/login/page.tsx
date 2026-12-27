@@ -39,7 +39,7 @@ export default function LoginPage() {
       setLoading(false)
       return
     }
-    router.replace(profile?.role === 'student' ? '/aluno/treinos' : '/admin')
+    router.replace(profile?.role === 'student' ? '/aluno' : '/admin')
     router.refresh()
   }
 

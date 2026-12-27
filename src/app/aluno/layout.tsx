@@ -4,13 +4,17 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
-import { Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X } from 'lucide-react'
+import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign } from 'lucide-react'
 import { Suspense, useState } from 'react'
 
 const navItems = [
+  { label: 'Início', href: '/aluno', icon: Home },
   { label: 'Meus Treinos', href: '/aluno/treinos', icon: Dumbbell },
-  { label: 'Minha Evolução', href: '/aluno/evolucao', icon: TrendingUp },
   { label: 'Avaliações', href: '/aluno/avaliacoes', icon: ClipboardCheck },
+  { label: 'Meu Progresso', href: '/aluno/progresso', icon: Camera },
+  { label: 'Minha Evolução', href: '/aluno/evolucao', icon: TrendingUp },
+  { label: 'Arquivos', href: '/aluno/arquivos', icon: Archive },
+  { label: 'Faturas', href: '/aluno/financeiro', icon: DollarSign },
   { label: 'Agenda', href: '/aluno/agenda', icon: Calendar },
   { label: 'Meu Perfil', href: '/aluno/perfil', icon: User },
 ]
@@ -48,7 +52,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
 
         <nav className="p-4 space-y-1">
           {navItems.map((item) => {
-            const isActive = pathname.startsWith(item.href)
+            const isActive = item.href === '/aluno' ? pathname === '/aluno' : pathname.startsWith(item.href)
             return (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${

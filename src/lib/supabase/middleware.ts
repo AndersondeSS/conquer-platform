@@ -52,12 +52,12 @@ export async function updateSession(request: NextRequest) {
     const isStudent = profile?.role === 'student'
     if (isStudent && isAdminPage) {
       const url = request.nextUrl.clone()
-      url.pathname = '/aluno/treinos'
+      url.pathname = '/aluno'
       return NextResponse.redirect(url)
     }
     if (isAuthPage && !request.nextUrl.searchParams.get('erro')) {
       const url = request.nextUrl.clone()
-      url.pathname = isStudent ? '/aluno/treinos' : '/admin'
+      url.pathname = isStudent ? '/aluno' : '/admin'
       return NextResponse.redirect(url)
     }
   }
