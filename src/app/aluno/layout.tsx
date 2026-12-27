@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign } from 'lucide-react'
+import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play } from 'lucide-react'
 import { Suspense, useState } from 'react'
 
 const navItems = [
   { label: 'Início', href: '/aluno', icon: Home },
   { label: 'Meus Treinos', href: '/aluno/treinos', icon: Dumbbell },
+  { label: 'Vídeos de Exercícios', href: '/aluno/exercicios', icon: Play },
   { label: 'Avaliações', href: '/aluno/avaliacoes', icon: ClipboardCheck },
   { label: 'Meu Progresso', href: '/aluno/progresso', icon: Camera },
   { label: 'Minha Evolução', href: '/aluno/evolucao', icon: TrendingUp },

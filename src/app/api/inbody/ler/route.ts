@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   if (!p || !['owner', 'admin', 'trainer', 'staff'].includes(p.role)) return NextResponse.json({ error: 'Sem permissão.' }, { status: 403 })
 
   const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) return NextResponse.json({ error: 'A leitura automática ainda não foi ativada neste sistema. Preencha os campos manualmente ou ative a chave (veja as instruções).', disabled: true }, { status: 503 })
+  if (!apiKey) return NextResponse.json({ error: 'A leitura automática ainda não foi ativada: falta a chave ANTHROPIC_API_KEY no Vercel (Settings → Environment Variables). O arquivo foi guardado; você pode preencher os campos manualmente por enquanto.', disabled: true }, { status: 503 })
 
   const form = await req.formData()
   const file = form.get('file')

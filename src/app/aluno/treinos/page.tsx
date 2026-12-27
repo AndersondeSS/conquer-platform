@@ -6,9 +6,10 @@ import { Card } from '@/components/ui/card'
 import { Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { useStudent } from '@/lib/use-student'
 import { dateBR } from '@/lib/format'
+import { VideoModal, type VideoInfo } from '@/components/shared/video-player'
 
 type Plan = { id: string; name: string; split_type: string; start_date: string | null; end_date: string | null }
-type WE = { id: string; day_label: string; sets: number | null; reps: string | null; rest_seconds: number | null; load_kg: number | null; notes: string | null; exercises: { name: string; muscle_group: string; video_url: string | null } | null }
+type WE = { id: string; day_label: string; sets: number | null; reps: string | null; rest_seconds: number | null; load_kg: number | null; notes: string | null; exercises: { name: string; muscle_group: string; video_url: string | null; video_path: string | null; instructions: string | null } | null }
 type Item = { we_id: string; name: string; load: string; reps: string; done: boolean }
 type Sess = { id: string; day_label: string; started_at: string; items: Item[] }
 
@@ -22,6 +23,7 @@ export default function MeusTreinos() {
   const [startedAt, setStartedAt] = useState('')
   const [rating, setRating] = useState(0)
   const [fb, setFb] = useState('')
+  const [watch, setWatch] = useState<VideoInfo | null>(null)
   const [msg, setMsg] = useState<{ t: 'ok' | 'erro'; s: string } | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -36,7 +38,7 @@ export default function MeusTreinos() {
       const { data: p } = await supabase.from('workout_plans').select('id, name, split_type, start_date, end_date').eq('student_id', me.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle()
       setPlan(p)
       if (p) {
-        const { data } = await supabase.from('workout_exercises').select('id, day_label, sets, reps, rest_seconds, load_kg, notes, exercises(name, muscle_group, video_url)').eq('workout_plan_id', p.id).order('order_index')
+        const { data } = await supabase.from('workout_exercises').select('id, day_label, sets, reps, rest_seconds, load_kg, notes, exercises(name, muscle_group, video_url, video_path, instructions)').eq('workout_plan_id', p.id).order('order_index')
         const list = (data as unknown as WE[]) ?? []
         setItems(list); setDay(list[0]?.day_label ?? 'A')
       }
@@ -90,7 +92,7 @@ export default function MeusTreinos() {
           <div className="space-y-3">{dayItems.map((w, i) => (
             <Card key={w.id} className="!p-4">
               <div className="flex justify-between gap-3"><div><p className="font-medium">{i + 1}. {w.exercises?.name}</p><p className="text-xs text-[var(--gray-text)]">{w.exercises?.muscle_group}</p></div>
-                {w.exercises?.video_url && <a href={w.exercises.video_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--gold)] hover:underline">Ver vídeo</a>}</div>
+                {(w.exercises?.video_url || w.exercises?.video_path) && <button type="button" onClick={() => setWatch({ name: w.exercises!.name, url: w.exercises!.video_url, path: w.exercises!.video_path, instructions: w.exercises!.instructions, muscle_group: w.exercises!.muscle_group })} className="shrink-0 inline-flex items-center gap-1 text-xs text-[var(--gold)] border border-[var(--gold)]/50 rounded-lg px-3 py-1.5"><Play className="w-3 h-3" /> Ver como fazer</button>}</div>
               <p className="text-sm mt-2 text-[var(--gray-text)]">{w.sets} séries × {w.reps} · descanso {w.rest_seconds}s{w.load_kg ? ` · ${w.load_kg} kg` : ''}{lastLoad[w.id] ? ` · última carga: ${lastLoad[w.id]} kg` : ''}</p>
               {w.notes && <p className="text-xs mt-1 text-[var(--gold)]">{w.notes}</p>}
             </Card>))}</div>
@@ -101,6 +103,7 @@ export default function MeusTreinos() {
               <div className="flex items-start gap-3">
                 <button onClick={() => upd(i, { done: !it.done })} className={`mt-0.5 w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center ${it.done ? 'bg-[var(--gold)] border-[var(--gold)] text-black' : 'border-[var(--gray-text)]'}`} aria-label="Concluído">{it.done && <Check className="w-4 h-4" />}</button>
                 <div className="flex-1"><p className="font-medium">{it.name}</p><p className="text-xs text-[var(--gray-text)]">{w.sets} séries × {w.reps} · descanso {w.rest_seconds}s</p>
+                  {(w.exercises?.video_url || w.exercises?.video_path) && <button type="button" onClick={() => setWatch({ name: w.exercises!.name, url: w.exercises!.video_url, path: w.exercises!.video_path, instructions: w.exercises!.instructions, muscle_group: w.exercises!.muscle_group })} className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--gold)]"><Play className="w-3 h-3" /> Ver como fazer</button>}
                   <div className="grid grid-cols-2 gap-2 mt-3">
                     <label className="text-xs text-[var(--gray-text)]">Carga (kg)<input inputMode="decimal" value={it.load} onChange={(e) => upd(i, { load: e.target.value })} className={inputCls + ' mt-1'} /></label>
                     <label className="text-xs text-[var(--gray-text)]">Repetições<input value={it.reps} onChange={(e) => upd(i, { reps: e.target.value })} className={inputCls + ' mt-1'} /></label>
@@ -118,6 +121,7 @@ export default function MeusTreinos() {
           </Card>
         </div>)}
       </>)}
+      <VideoModal v={watch} onClose={() => setWatch(null)} />
     </div>
   )
 }

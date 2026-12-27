@@ -8,7 +8,21 @@ import { FORM_SECTIONS, METRICS, SEGS, metricDef } from '@/lib/inbody'
 type Props = { f: Record<string, string>; set: (patch: Record<string, string>) => void; onFile: (file: Blob | null) => void }
 
 /** Reduz a imagem para caber no envio (máx. 1800px, JPEG) */
-export async function shrinkImage(file: File): Promise<Blob> {
+async function pdfToImage(file: File): Promise<File> {
+  const pdfjs = await import('pdfjs-dist')
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+  const page = await doc.getPage(1)
+  const base = page.getViewport({ scale: 1 })
+  const vp = page.getViewport({ scale: Math.min(3, 2000 / Math.max(base.width, base.height)) })
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height)
+  await page.render({ canvas: c, canvasContext: c.getContext('2d')!, viewport: vp }).promise
+  const blob = await new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.92))
+  return new File([blob], 'laudo.jpg', { type: 'image/jpeg' })
+}
+
+export async function shrinkImage(input: File): Promise<Blob> {
+  const file = input.type === 'application/pdf' || input.name.toLowerCase().endsWith('.pdf') ? await pdfToImage(input) : input
   const url = URL.createObjectURL(file)
   const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url })
   const k = Math.min(1, 1800 / Math.max(img.width, img.height))
@@ -37,7 +51,7 @@ export function InBodyForm({ f, set, onFile }: Props) {
       const j = await r.json()
       if (!r.ok) setMsg({ t: j.disabled ? 'info' : 'erro', m: j.error })
       else { set(j.fields); setMsg({ t: 'ok', m: 'Laudo lido! Confira os valores abaixo antes de salvar.' }) }
-    } catch { setMsg({ t: 'erro', m: 'Não foi possível ler a imagem.' }) }
+    } catch { setMsg({ t: 'erro', m: 'Não foi possível abrir o arquivo. Envie uma foto (JPG/PNG) ou um PDF do laudo.' }) }
     setBusy(false)
   }
 
@@ -45,9 +59,9 @@ export function InBodyForm({ f, set, onFile }: Props) {
     <div className="space-y-6">
       <div className="rounded-xl border border-dashed border-[var(--gold)]/50 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <ScanLine className="w-6 h-6 text-[var(--gold)] shrink-0" />
-        <div className="flex-1 text-sm"><p className="font-medium">Enviar foto do laudo InBody</p><p className="text-[var(--gray-text)] text-xs">O sistema lê o laudo e preenche tudo. A imagem fica guardada na avaliação.</p></div>
-        <input ref={inp} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-        <button type="button" disabled={busy} onClick={() => inp.current?.click()} className="px-4 py-2 rounded-lg bg-[var(--gold)] text-black text-sm font-semibold flex items-center gap-2 disabled:opacity-50"><Upload className="w-4 h-4" />{busy ? 'Lendo...' : 'Escolher imagem'}</button>
+        <div className="flex-1 text-sm"><p className="font-medium">Enviar o laudo InBody (foto ou PDF)</p><p className="text-[var(--gray-text)] text-xs">O sistema lê o laudo e preenche tudo. A imagem fica guardada na avaliação.</p></div>
+        <input ref={inp} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = "" }} />
+        <button type="button" disabled={busy} onClick={() => inp.current?.click()} className="px-4 py-2 rounded-lg bg-[var(--gold)] text-black text-sm font-semibold flex items-center gap-2 disabled:opacity-50"><Upload className="w-4 h-4" />{busy ? 'Lendo...' : 'Escolher arquivo'}</button>
       </div>
       {msg && <Notice type={msg.t}>{msg.m}</Notice>}
 
