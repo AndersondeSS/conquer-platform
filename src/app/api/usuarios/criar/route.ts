@@ -36,8 +36,13 @@ export async function POST(req: NextRequest) {
   const password = tempPassword()
   const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } })
   if (error || !created.user) {
-    const dup = /already|registered|exists/i.test(error?.message ?? '')
-    return NextResponse.json({ error: dup ? 'Já existe um acesso com este e-mail.' : 'Não foi possível criar o acesso.' }, { status: dup ? 409 : 500 })
+    const msg = error?.message ?? ''
+    const dup = /already|registered|exists/i.test(msg)
+    const badKey = error?.status === 401 || error?.status === 403 || /api key|jwt|unauthor|not allowed/i.test(msg)
+    const text = dup ? 'Já existe um acesso com este e-mail.'
+      : badKey ? 'A chave de administrador salva no Vercel foi recusada pelo Supabase. Confira se é a chave secreta (service_role) correta.'
+      : `Não foi possível criar o acesso. (${msg || 'erro desconhecido'})`
+    return NextResponse.json({ error: text }, { status: dup ? 409 : 500 })
   }
   const uid = created.user.id
 

@@ -29,7 +29,7 @@ const navItems = [
   { href: '/admin/agenda', label: 'Agenda', icon: Calendar },
   { href: '/admin/financeiro', label: 'Financeiro', icon: DollarSign },
   { href: '/admin/wiki', label: 'Wiki', icon: BookOpen },
-  { href: '/admin/equipe', label: 'Equipe', icon: UserCog },
+  { href: '/admin/equipe', label: 'Usuários', icon: UserCog },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ]
 

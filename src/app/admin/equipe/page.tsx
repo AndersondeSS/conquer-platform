@@ -18,7 +18,7 @@ export default function EquipePage() {
   const [rows, setRows] = useState<P[]>([])
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
-  const [onlyTeam, setOnlyTeam] = useState(true)
+  const [onlyTeam, setOnlyTeam] = useState(false)
   const [open, setOpen] = useState(false)
   const [nf, setNf] = useState({ full_name: '', email: '', role: 'admin' })
   const [nerr, setNerr] = useState('')
@@ -59,9 +59,9 @@ export default function EquipePage() {
 
   return (
     <div>
-      <PageHeader icon={UserCog} title="Equipe" subtitle="Quem tem acesso ao sistema e com qual permissão" action={canEdit ? <Button onClick={() => { setNf({ full_name: '', email: '', role: 'admin' }); setNerr(''); setOpen(true) }}><Plus className="w-4 h-4" /> Novo Usuário</Button> : undefined} />
+      <PageHeader icon={UserCog} title="Usuários" subtitle="Administradores, personal, equipe de apoio e alunos com acesso ao sistema" action={canEdit ? <Button onClick={() => { setNf({ full_name: '', email: '', role: 'admin' }); setNerr(''); setOpen(true) }}><Plus className="w-4 h-4" /> Novo Usuário</Button> : undefined} />
       <div className="flex items-center gap-4 mb-4">
-        <label className="flex items-center gap-2 text-sm text-[var(--gray-text)]"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Ocultar alunos</label>
+        <label className="flex items-center gap-2 text-sm text-[var(--gray-text)]"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Mostrar só a equipe (ocultar alunos)</label>
       </div>
       {msg && <div className="mb-4"><Notice type="erro">{msg}</Notice></div>}
       <Card className="!p-0 overflow-hidden">
