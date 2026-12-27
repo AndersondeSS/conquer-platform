@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Check, Dumbbell, ClipboardCheck, Camera, Archive, DollarSign, Calendar, TrendingUp } from 'lucide-react'
+import { Check, Dumbbell, ClipboardCheck, Camera, Archive, DollarSign, Calendar, TrendingUp, Bell } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Empty } from '@/components/ui/form'
 import { useStudent } from '@/lib/use-student'
@@ -19,6 +19,7 @@ const TILES = [
   { href: '/aluno/arquivos', label: 'Arquivos', icon: Archive },
   { href: '/aluno/financeiro', label: 'Faturas', icon: DollarSign },
   { href: '/aluno/agenda', label: 'Agenda', icon: Calendar },
+  { href: '/avisos', label: 'Avisos', icon: Bell },
 ]
 const LETTERS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 

@@ -308,6 +308,7 @@ export function NotificacoesForm() {
               </div>
             )}
           </div>
+          <p className="text-xs text-[var(--gray-text)]">Cada aviso enviado fica salvo e o aluno lê em <a href="/avisos" className="text-[var(--gold)] underline">Avisos</a>. Ao tocar na notificação, essa tela abre.</p>
           <div ref={msgRef}>{msg && <Notice type={msg.t}>{msg.s}</Notice>}</div>
         </div>
       )}

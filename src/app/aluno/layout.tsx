@@ -5,7 +5,7 @@ import { Logo } from '@/components/shared/logo'
 import { usePathname, useRouter } from 'next/navigation'
 import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play } from 'lucide-react'
+import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play, Bell } from 'lucide-react'
 import { Suspense, useState } from 'react'
 
 const navItems = [
@@ -18,6 +18,7 @@ const navItems = [
   { label: 'Arquivos', href: '/aluno/arquivos', icon: Archive },
   { label: 'Faturas', href: '/aluno/financeiro', icon: DollarSign },
   { label: 'Agenda', href: '/aluno/agenda', icon: Calendar },
+  { label: 'Avisos', href: '/avisos', icon: Bell },
   { label: 'Meu Perfil', href: '/aluno/perfil', icon: User },
 ]
 

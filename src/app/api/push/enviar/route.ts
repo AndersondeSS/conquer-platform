@@ -11,11 +11,12 @@ export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => ({}))) as { audience?: string; title?: string; body?: string; url?: string }
   const title = (b.title ?? '').trim().slice(0, 80), body = (b.body ?? '').trim().slice(0, 240)
   if (!title || !body) return NextResponse.json({ error: 'Escreva o título e a mensagem.' }, { status: 400 })
-  const url = b.url && b.url.startsWith('/') ? b.url : '/aluno'
+  const url = '/avisos'
   let ids: string[] | null
   if (b.audience === 'me') ids = [user.id]
   else if (b.audience === 'all') ids = null
   else return NextResponse.json({ error: 'Público inválido.' }, { status: 400 })
+  await supabase.from('push_messages').insert({ title, body, audience: b.audience, sent_by: user.id })
   const r = await sendPush(ids, { title, body, url })
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 503 })
   return NextResponse.json(r)
