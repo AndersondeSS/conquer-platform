@@ -89,7 +89,7 @@ export function AdminSidebar() {
                 className={`flex items-center gap-3 px-6 py-3 text-sm transition-all ${
                   isActive
                     ? 'text-[var(--gold)] bg-[var(--gold)]/5 border-r-2 border-[var(--gold)]'
-                    : 'text-[var(--gray-text)] hover:text-white hover:bg-white/5'
+                    : 'text-[var(--gray-text)] hover:text-[var(--white)] hover:bg-white/5'
                 }`}
               >
                 <item.icon className="w-4 h-4" />

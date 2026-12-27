@@ -22,11 +22,11 @@ export function InBodyReport({ a }: { a: Assessment }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--gray-text)]">
-        <span>Data: <b className="text-white">{dateBR(a.assessment_date)}</b></span>
-        {a.height != null && <span>Altura: <b className="text-white">{a.height} cm</b></span>}
-        {ib?.age != null && <span>Idade: <b className="text-white">{ib.age}</b></span>}
-        {ib?.sex && <span>Sexo: <b className="text-white">{ib.sex === 'F' ? 'Feminino' : 'Masculino'}</b></span>}
-        {ib?.exam_id && <span>ID: <b className="text-white">{ib.exam_id}</b></span>}
+        <span>Data: <b className="text-[var(--white)]">{dateBR(a.assessment_date)}</b></span>
+        {a.height != null && <span>Altura: <b className="text-[var(--white)]">{a.height} cm</b></span>}
+        {ib?.age != null && <span>Idade: <b className="text-[var(--white)]">{ib.age}</b></span>}
+        {ib?.sex && <span>Sexo: <b className="text-[var(--white)]">{ib.sex === 'F' ? 'Feminino' : 'Masculino'}</b></span>}
+        {ib?.exam_id && <span>ID: <b className="text-[var(--white)]">{ib.exam_id}</b></span>}
       </div>
       {ib?.score != null && <div className="rounded-xl bg-black/40 p-4 text-center"><p className="text-xs uppercase tracking-wider text-[var(--gray-text)]">Pontuação InBody</p><p className="text-4xl font-bold text-[var(--gold)]">{ib.score}<span className="text-lg text-[var(--gray-text)]"> /100</span></p></div>}
       {GROUPS.map((g) => {
@@ -84,7 +84,7 @@ export function MetricChart({ rows }: { rows: Assessment[] }) {
           <CartesianGrid stroke="#242424" /><XAxis dataKey="date" stroke="#B8B8B8" fontSize={12} /><YAxis stroke="#B8B8B8" fontSize={12} domain={['auto', 'auto']} />
           {lastR && lastR[0] != null && lastR[1] != null && <ReferenceArea y1={lastR[0]} y2={lastR[1]} fill="#4ade80" fillOpacity={0.08} />}
           <Tooltip contentStyle={{ background: '#171717', border: '1px solid #242424', borderRadius: 8 }} formatter={(v) => [`${fmt(Number(v), m.dec)} ${m.unit}`, m.label]} />
-          <Line type="monotone" dataKey="v" stroke="#C6A45C" strokeWidth={2.5} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>)}
+          <Line type="monotone" dataKey="v" stroke="var(--gold)" strokeWidth={2.5} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>)}
       {lastR && <p className="text-xs text-[var(--gray-text)] mt-2">Faixa verde = faixa normal informada no laudo mais recente.</p>}
     </Card>
   )

@@ -16,7 +16,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <input
           ref={ref}
-          className={`w-full bg-[var(--gray-dark)] border border-[var(--gray-dark)] text-white rounded-lg px-4 py-3 text-sm placeholder:text-[var(--gray-text)]/50 transition-colors ${
+          className={`w-full bg-[var(--gray-dark)] border border-[var(--gray-dark)] text-[var(--white)] rounded-lg px-4 py-3 text-sm placeholder:text-[var(--gray-text)]/50 transition-colors ${
             error ? 'border-[var(--danger)]' : ''
           } ${className}`}
           {...props}

@@ -139,7 +139,7 @@ export function FotosDoSite() {
                   title="Ajustar enquadramento"
                   disabled={busy !== null}
                   onClick={() => abrirEnquadre(s.key)}
-                  className="px-3 py-2 rounded-lg border border-[var(--gray-dark)] text-[var(--gray-text)] hover:text-white disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg border border-[var(--gray-dark)] text-[var(--gray-text)] hover:text-[var(--white)] disabled:opacity-50"
                 >
                   <Crop className="w-3.5 h-3.5" />
                 </button>
@@ -148,7 +148,7 @@ export function FotosDoSite() {
                   title="Voltar à foto original"
                   disabled={busy !== null}
                   onClick={() => restaurar(s.key)}
-                  className="px-3 py-2 rounded-lg text-[var(--gray-text)] hover:text-white hover:bg-[var(--gray-dark)] disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg text-[var(--gray-text)] hover:text-[var(--white)] hover:bg-[var(--gray-dark)] disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>

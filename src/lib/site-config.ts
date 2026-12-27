@@ -1,17 +1,18 @@
 export type Contact = { org_name: string; whatsapp: string; instagram: string; youtube: string; tiktok: string; email: string; address: string }
-export type Theme = { accent: string; accent_light: string }
+export type Theme = { accent: string; accent_light: string; ui: 'classic' | 'modern'; scheme: 'dark' | 'light' }
 export type Features = { gallery: boolean; plans: boolean; whatsapp_float: boolean }
 export type Mentoria = { enabled: boolean; platform: string; link: string; duration: string; price: string }
 export type Focus = { x: number; y: number; zoom: number }
 export type FocusMap = Record<string, Focus>
 
 export const DEFAULT_CONTACT: Contact = { org_name: 'CONQUER — Personal Training', whatsapp: '5592984587740', instagram: 'j0rgehudson', youtube: '', tiktok: '', email: '', address: 'Manaus - AM' }
-export const DEFAULT_THEME: Theme = { accent: '#C6A45C', accent_light: '#E0C78F' }
+export const DEFAULT_THEME: Theme = { accent: '#C6A45C', accent_light: '#E0C78F', ui: 'classic', scheme: 'dark' }
 export const DEFAULT_FEATURES: Features = { gallery: true, plans: true, whatsapp_float: true }
 export const DEFAULT_MENTORIA: Mentoria = { enabled: true, platform: 'google-meet', link: '', duration: '60', price: '' }
 export const DEFAULT_FOCUS: Focus = { x: 50, y: 20, zoom: 1 }
 
 export const THEME_PRESETS: { name: string; accent: string; accent_light: string }[] = [
+  { name: 'Limão (estilo Everfit)', accent: '#C8F135', accent_light: '#E2FA82' },
   { name: 'Dourado (padrão)', accent: '#C6A45C', accent_light: '#E0C78F' },
   { name: 'Vermelho', accent: '#D43F3F', accent_light: '#F08080' },
   { name: 'Azul', accent: '#2F80ED', accent_light: '#7FB2F5' },

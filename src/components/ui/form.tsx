@@ -1,5 +1,5 @@
 export const inputCls =
-  'w-full bg-[var(--black)] border border-[var(--gray-dark)] text-white rounded-lg px-4 py-3 text-sm placeholder:text-[var(--gray-text)]/50 focus:border-[var(--gold)] focus:outline-none transition-colors'
+  'w-full bg-[var(--black)] border border-[var(--gray-dark)] text-[var(--white)] rounded-lg px-4 py-3 text-sm placeholder:text-[var(--gray-text)]/50 focus:border-[var(--gold)] focus:outline-none transition-colors'
 
 export function Field({ label, children, className = '', hint }: { label: string; children: React.ReactNode; className?: string; hint?: string }) {
   return (

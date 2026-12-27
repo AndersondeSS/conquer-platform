@@ -56,3 +56,32 @@ input:focus, textarea:focus, select:focus {
   border-color: var(--gold) !important;
   box-shadow: 0 0 0 2px rgba(198,164,92,0.2);
 }
+
+/* ===== Fundo claro ===== */
+:root { --accent-ink: var(--gold); }
+[data-scheme="light"] {
+  --black: #F3F3EF;
+  --graphite: #FFFFFF;
+  --gray-dark: #E1E1DA;
+  --white: #0B0B0B;
+  --gray-text: #5E5E58;
+  --accent-ink: color-mix(in srgb, var(--gold) 52%, #000);
+}
+[data-scheme="light"] .text-\[var\(--gold\)\] { color: var(--accent-ink); }
+[data-scheme="light"] ::-webkit-scrollbar-track { background: #E8E8E2; }
+[data-scheme="light"] .bg-\[var\(--graphite\)\] { box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.04); }
+
+/* ===== Estilo moderno (inspirado em plataformas de coaching atuais) ===== */
+[data-ui="modern"] :is(h1, h2, h3):not([class*="tracking-"]) {
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  font-weight: 900;
+}
+[data-ui="modern"] .rounded-xl { border-radius: 1.5rem; }
+[data-ui="modern"] .rounded-2xl { border-radius: 2rem; }
+[data-ui="modern"] .rounded-lg { border-radius: 0.9rem; }
+[data-ui="modern"] :is(button, a).uppercase.font-semibold { border-radius: 9999px; letter-spacing: 0.04em; }
+[data-ui="modern"] .bg-\[var\(--graphite\)\] { border-color: transparent; box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 10px 30px rgba(0,0,0,0.12); }
+[data-ui="modern"][data-scheme="light"] .bg-\[var\(--graphite\)\] { border-color: var(--gray-dark); box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+[data-ui="modern"] :is(input, select, textarea) { border-radius: 0.9rem; }

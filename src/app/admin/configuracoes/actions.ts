@@ -41,6 +41,7 @@ export async function salvarConfig(key: (typeof CONFIG_KEYS)[number], value: Rec
   if (!CONFIG_KEYS.includes(key)) return { ok: false as const, error: 'Configuração inválida.' }
   if (key === 'theme') {
     if (!HEX.test(String(value.accent)) || !HEX.test(String(value.accent_light))) return { ok: false as const, error: 'Cor inválida.' }
+    value = { accent: value.accent, accent_light: value.accent_light, ui: value.ui === 'modern' ? 'modern' : 'classic', scheme: value.scheme === 'light' ? 'light' : 'dark' }
   }
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

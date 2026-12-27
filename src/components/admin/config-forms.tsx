@@ -79,15 +79,28 @@ export function ContactForm() {
 
 export function ThemeForm() {
   const [t, setT] = useBlock<Theme>('theme', DEFAULT_THEME)
+  function pick(p: Partial<Theme>) {
+    setT((x) => ({ ...x, ...p }))
+    if (p.ui) document.documentElement.dataset.ui = p.ui
+    if (p.scheme) document.documentElement.dataset.scheme = p.scheme
+  }
   const [msg, setMsg] = useState<Msg>(null)
   const [busy, setBusy] = useState(false)
   return (
     <Card>
       <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Palette className="w-5 h-5 text-[var(--gold)]" /> Visual do Sistema</h2>
       <p className="text-xs text-[var(--gray-text)] mb-4">Cor de destaque usada nos botões, títulos e ícones do site, do painel e do portal do aluno.</p>
+      <div className="grid md:grid-cols-2 gap-4 mb-5">
+        <Field label="Estilo do sistema" hint="Moderno: títulos grandes, cantos bem arredondados e botões em pílula (inspirado no Everfit).">
+          <select value={t.ui} onChange={(e) => pick({ ui: e.target.value as Theme['ui'] })} className={inputCls}><option value="classic">Clássico (atual)</option><option value="modern">Moderno</option></select>
+        </Field>
+        <Field label="Fundo" hint="Escuro (atual) ou claro. A pré-visualização é imediata; só vale para todos depois de salvar.">
+          <select value={t.scheme} onChange={(e) => pick({ scheme: e.target.value as Theme['scheme'] })} className={inputCls}><option value="dark">Escuro</option><option value="light">Claro</option></select>
+        </Field>
+      </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {THEME_PRESETS.map((p) => (
-          <button key={p.name} type="button" onClick={() => setT({ accent: p.accent, accent_light: p.accent_light })}
+          <button key={p.name} type="button" onClick={() => setT((x) => ({ ...x, accent: p.accent, accent_light: p.accent_light }))}
             className={`flex items-center gap-3 p-3 rounded-lg border text-left text-sm ${t.accent.toLowerCase() === p.accent.toLowerCase() ? 'border-[var(--gold)]' : 'border-[var(--gray-dark)]'}`}>
             <span className="w-8 h-8 rounded-full shrink-0" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent_light})` }} />{p.name}
           </button>))}
@@ -97,7 +110,7 @@ export function ThemeForm() {
         <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Cor clara <input type="color" value={t.accent_light} onChange={(e) => setT((p) => ({ ...p, accent_light: e.target.value }))} className="w-10 h-10 bg-transparent border-0" /></label>
         <span className="px-4 py-2 rounded-lg text-sm font-semibold text-black" style={{ background: t.accent }}>Exemplo de botão</span>
       </div>
-      <SaveBar busy={busy} msg={msg} onSave={() => save('theme', { ...t }, setMsg, setBusy, 'Visual salvo! Atualize a página para ver em todo o sistema.')} />
+      <SaveBar busy={busy} msg={msg} onSave={() => save('theme', { ...t }, setMsg, setBusy, 'Visual salvo! Ele já vale para o site, o painel e o portal do aluno.')} />
     </Card>
   )
 }

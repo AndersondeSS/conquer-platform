@@ -57,7 +57,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
             return (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                  isActive ? 'bg-[var(--gold)]/10 text-[var(--gold)] border-l-2 border-[var(--gold)]' : 'text-[var(--gray-text)] hover:text-white hover:bg-white/5'
+                  isActive ? 'bg-[var(--gold)]/10 text-[var(--gold)] border-l-2 border-[var(--gold)]' : 'text-[var(--gray-text)] hover:text-[var(--white)] hover:bg-white/5'
                 }`}>
                 <item.icon className="w-5 h-5" />
                 {item.label}
@@ -67,7 +67,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
         </nav>
 
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-[var(--gray-dark)]">
-          <button onClick={sair} className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[var(--gray-text)] hover:text-white hover:bg-white/5 w-full transition-colors">
+          <button onClick={sair} className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[var(--gray-text)] hover:text-[var(--white)] hover:bg-white/5 w-full transition-colors">
             <LogOut className="w-5 h-5" />
             Sair
           </button>
