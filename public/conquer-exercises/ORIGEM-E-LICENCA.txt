@@ -1,0 +1,10 @@
+Ilustrações provisórias dos exercícios (CONQUER FITNESS)
+
+Origem: Open Exercise Illustrations
+https://github.com/hitmanrepo/open-exercise-illustrations
+Licença: CC0 1.0 Universal (domínio público), uso comercial e modificação permitidos, sem atribuição obrigatória.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Observação: ilustrações geradas por IA, conferidas visualmente pela fonte, sem revisão de profissional de educação física
+ou saúde. São material PROVISÓRIO, a ser substituído por fotos e vídeos próprios da CONQUER.
+Reprodução: tools/importar-ilustracoes-cc0.py (mapa em tools/mapa-ilustracoes-cc0.txt).

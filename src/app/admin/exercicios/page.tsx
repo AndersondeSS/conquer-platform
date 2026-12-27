@@ -1,13 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, Dumbbell, Pencil, Trash2, Play, Info, X } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Search, Dumbbell, Pencil, Trash2, Play, Info, X, ImageIcon } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { useSession } from '@/lib/use-session'
 import { VideoModal, type VideoInfo } from '@/components/shared/video-player'
+import { ExerciseGallery, ExerciseThumb } from '@/components/shared/exercise-media'
+import { primaryMedia, useExerciseMedia, visibleMedia } from '@/lib/exercise-media'
 
 type Ex = {
   id: string; name: string; muscle_group: string; equipment: string | null; video_url: string | null; video_path: string | null; instructions: string | null
@@ -46,6 +49,7 @@ export default function ExerciciosPage() {
   const [clearVid, setClearVid] = useState(false)
   const [watch, setWatch] = useState<VideoInfo | null>(null)
   const [detail, setDetail] = useState<Ex | null>(null)
+  const { byEx } = useExerciseMedia()
 
   const load = useCallback(async () => {
     const full = await supabase.from('exercises').select(FULL).order('muscle_group').order('name')
@@ -123,7 +127,7 @@ export default function ExerciciosPage() {
 
   return (
     <div>
-      <PageHeader icon={Dumbbell} title="Exercícios" subtitle={`${rows.filter((r) => r.is_active !== false).length} exercícios na biblioteca`} action={<Button onClick={openNew}><Plus className="w-4 h-4" /> Novo Exercício</Button>} />
+      <PageHeader icon={Dumbbell} title="Exercícios" subtitle={`${rows.filter((r) => r.is_active !== false).length} exercícios na biblioteca`} action={<div className="flex gap-2"><Link href="/admin/exercicios/midias" className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-[var(--gold)] text-[var(--gold)] text-sm font-semibold uppercase tracking-wider hover:bg-[rgba(198,164,92,0.1)]"><ImageIcon className="w-4 h-4" /> Biblioteca visual</Link><Button onClick={openNew}><Plus className="w-4 h-4" /> Novo Exercício</Button></div>} />
       {!upgraded && <div className="mb-4"><Notice type="info">Os filtros e a ficha completa dos exercícios serão ativados depois que a migration 016 for executada no Supabase.</Notice></div>}
 
       <div className="flex flex-col sm:flex-row gap-3 mb-3">
@@ -151,6 +155,7 @@ export default function ExerciciosPage() {
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {items.map((r) => (
                   <Card key={r.id} className={`!p-4 flex items-start justify-between gap-3 ${r.is_active === false ? 'opacity-50' : ''}`}>
+                    <ExerciseThumb media={primaryMedia(byEx.get(r.id), true)} name={r.name} className="w-20 h-16 shrink-0" />
                     <button onClick={() => setDetail(r)} className="min-w-0 text-left flex-1">
                       <div className="font-medium">{r.name}</div>
                       <div className="text-xs text-[var(--gray-text)] mt-0.5">{r.equipment || 'Sem equipamento definido'}</div>
@@ -180,6 +185,7 @@ export default function ExerciciosPage() {
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.name ?? ''}>
         {detail && (
           <div className="space-y-4 text-sm">
+            <ExerciseGallery items={visibleMedia(byEx.get(detail.id), true)} name={detail.name} showStatus />
             <div className="flex flex-wrap gap-2">
               <span className="px-2.5 py-1 rounded-full text-xs bg-[var(--gold)]/15 text-[var(--gold)]">{detail.muscle_group}</span>
               {detail.modality && <span className="px-2.5 py-1 rounded-full text-xs bg-[var(--gray-dark)] text-[var(--gray-text)]">{detail.modality}</span>}

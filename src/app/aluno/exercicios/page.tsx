@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/card'
 import { PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { createClient } from '@/lib/supabase/client'
 import { VideoModal, type VideoInfo } from '@/components/shared/video-player'
+import { ExerciseThumb } from '@/components/shared/exercise-media'
+import { primaryMedia, useExerciseMedia, visibleMedia } from '@/lib/exercise-media'
 
 type Ex = { id: string; name: string; muscle_group: string; equipment: string | null; video_url: string | null; video_path: string | null; instructions: string | null }
 
@@ -16,6 +18,7 @@ export default function BibliotecaPage() {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('all')
   const [watch, setWatch] = useState<VideoInfo | null>(null)
+  const { byEx } = useExerciseMedia()
 
   useEffect(() => {
     supabase.from('exercises').select('id, name, muscle_group, equipment, video_url, video_path, instructions').order('muscle_group').order('name').then(({ data }) => { setRows(data ?? []); setLoading(false) })
@@ -42,10 +45,12 @@ export default function BibliotecaPage() {
             <h2 className="text-sm uppercase tracking-wider text-[var(--gold)] mb-3">{g}</h2>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{items.map((r) => {
               const has = !!(r.video_url || r.video_path)
+              const media = visibleMedia(byEx.get(r.id))
               return (
                 <Card key={r.id} className="!p-4">
-                  <button type="button" onClick={() => setWatch({ name: r.name, url: r.video_url, path: r.video_path, instructions: r.instructions, muscle_group: r.muscle_group })} disabled={!has && !r.instructions} className="w-full flex items-center justify-between gap-3 text-left disabled:opacity-60">
-                    <div className="min-w-0"><div className="font-medium">{r.name}</div><div className="text-xs text-[var(--gray-text)] mt-0.5">{r.equipment || '—'}{!has ? ' · sem vídeo ainda' : ''}</div></div>
+                  <button type="button" onClick={() => setWatch({ name: r.name, url: r.video_url, path: r.video_path, instructions: r.instructions, muscle_group: r.muscle_group, media })} className="w-full flex items-center gap-3 text-left">
+                    <ExerciseThumb media={primaryMedia(byEx.get(r.id))} name={r.name} className="w-20 h-16 shrink-0" />
+                    <div className="min-w-0 flex-1"><div className="font-medium">{r.name}</div><div className="text-xs text-[var(--gray-text)] mt-0.5">{r.equipment || '—'}{!has && !media.length ? ' · demonstração em preparação' : ''}</div></div>
                     {has && <span className="w-9 h-9 shrink-0 rounded-full bg-[var(--gold)] text-black flex items-center justify-center"><Play className="w-4 h-4" /></span>}
                   </button>
                 </Card>)
