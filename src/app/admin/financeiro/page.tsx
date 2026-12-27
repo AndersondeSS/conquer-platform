@@ -1,17 +1,20 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Wallet, Pencil, Trash2, Check } from 'lucide-react'
+import { Plus, Wallet, Pencil, Trash2, Check, MessageCircle, Clock } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
+import { PixPay, pixPayloadFor, type PixSettings } from '@/components/shared/pix-pay'
+import { KEY_TYPES, normalizeKey, type PixKeyType } from '@/lib/pix-brcode'
 import { useSession } from '@/lib/use-session'
-import { brl, dateBR, todayISO } from '@/lib/format'
+import { brl, dateBR, dateTimeBR, todayISO } from '@/lib/format'
 
-type Pay = { id: string; student_id: string; plan_id: string | null; amount: number; due_date: string; paid_date: string | null; status: string; method: string | null; notes: string | null; students: { full_name: string | null } | null }
+type Pay = { id: string; student_id: string; plan_id: string | null; amount: number; due_date: string; paid_date: string | null; status: string; method: string | null; notes: string | null; claimed_at: string | null; students: { full_name: string | null; phone: string | null } | null }
 type Plan = { id: string; name: string; description: string | null; price: number; duration_days: number; sessions_per_week: number | null; is_active: boolean }
 type Stu = { id: string; full_name: string | null; plan_id: string | null }
+const PIX_EMPTY: PixSettings = { enabled: false, key_type: 'telefone', pix_key: '', receiver_name: '', city: 'Manaus' }
 
 const ST: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Pendente', cls: 'bg-yellow-500/15 text-yellow-400' },
@@ -25,7 +28,7 @@ function effective(p: Pay) { return p.status === 'pending' && p.due_date < today
 
 export default function FinanceiroPage() {
   const { session, supabase } = useSession()
-  const [tab, setTab] = useState<'pag' | 'planos'>('pag')
+  const [tab, setTab] = useState<'pag' | 'planos' | 'pix'>('pag')
   const [pays, setPays] = useState<Pay[]>([])
   const [plans, setPlans] = useState<Plan[]>([])
   const [students, setStudents] = useState<Stu[]>([])
@@ -38,13 +41,17 @@ export default function FinanceiroPage() {
   const [lf, setLf] = useState({ name: '', description: '', price: '', duration_days: '30', sessions_per_week: '', is_active: true })
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pix, setPix] = useState<PixSettings>(PIX_EMPTY)
+  const [pixMsg, setPixMsg] = useState<{ t: 'ok' | 'erro'; m: string } | null>(null)
 
   const load = useCallback(async () => {
-    const [a, b, c] = await Promise.all([
-      supabase.from('payments').select('id, student_id, plan_id, amount, due_date, paid_date, status, method, notes, students(full_name)').order('due_date', { ascending: false }),
+    const [a, b, c, d] = await Promise.all([
+      supabase.from('payments').select('id, student_id, plan_id, amount, due_date, paid_date, status, method, notes, claimed_at, students(full_name, phone)').order('due_date', { ascending: false }),
       supabase.from('plans').select('*').order('price'),
       supabase.from('students').select('id, full_name, plan_id').order('full_name'),
+      supabase.from('pix_settings').select('enabled, key_type, pix_key, receiver_name, city').maybeSingle(),
     ])
+    if (d.data) setPix(d.data as PixSettings)
     setPays((a.data as unknown as Pay[]) ?? []); setPlans((b.data as Plan[]) ?? []); setStudents(c.data ?? []); setLoading(false)
   }, [supabase])
   useEffect(() => { load() }, [load])
@@ -93,6 +100,26 @@ export default function FinanceiroPage() {
     load()
   }
 
+  async function savePix(e: React.FormEvent) {
+    e.preventDefault(); setPixMsg(null)
+    const key = normalizeKey(pix.key_type, pix.pix_key)
+    if (!key) return setPixMsg({ t: 'erro', m: 'A chave não confere com o tipo escolhido. Confira e tente de novo.' })
+    if (!pix.receiver_name.trim()) return setPixMsg({ t: 'erro', m: 'Informe o nome de quem recebe.' })
+    setSaving(true)
+    const { error } = await supabase.from('pix_settings').update({ enabled: pix.enabled, key_type: pix.key_type, pix_key: pix.pix_key.trim(), receiver_name: pix.receiver_name.trim(), city: pix.city.trim() || 'Manaus', updated_at: new Date().toISOString() }).eq('id', 1)
+    setSaving(false)
+    setPixMsg(error ? { t: 'erro', m: error.code === '42501' ? 'Somente administradores podem alterar o Pix.' : error.message } : { t: 'ok', m: 'Pix salvo. Teste pagando R$ 1,00 do QR abaixo e confira se o nome que aparece no banco é o seu.' })
+  }
+
+  function whatsCobranca(p: Pay) {
+    const code = pixPayloadFor(pix, Number(p.amount), `CQF${p.id.replace(/-/g, '').slice(0, 12)}`)
+    const nome = (p.students?.full_name ?? '').split(' ')[0]
+    const text = `Olá${nome ? ', ' + nome : ''}! Sua mensalidade de ${brl(p.amount)} vence em ${dateBR(p.due_date)}.` + (code ? `\n\nPix copia e cola:\n${code}\n\nDepois de pagar, toque em "Já paguei" no app (Planos e Faturas).` : '')
+    const fone = (p.students?.phone ?? '').replace(/\D/g, '')
+    const num = fone ? (fone.startsWith('55') ? fone : '55' + fone) : ''
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(text)}`, '_blank')
+  }
+
   function newPlan() { setEditing(null); setLf({ name: '', description: '', price: '', duration_days: '30', sessions_per_week: '', is_active: true }); setErr(''); setPlanModal(true) }
   function editPlan(p: Plan) { setEditing(p.id); setLf({ name: p.name, description: p.description ?? '', price: String(p.price), duration_days: String(p.duration_days), sessions_per_week: p.sessions_per_week ? String(p.sessions_per_week) : '', is_active: p.is_active }); setErr(''); setPlanModal(true) }
   async function savePlan(e: React.FormEvent) {
@@ -116,7 +143,7 @@ export default function FinanceiroPage() {
 
   return (
     <div>
-      <PageHeader icon={Wallet} title="Financeiro" subtitle="Mensalidades, planos e recebimentos" action={tab === 'pag' ? <Button onClick={newPay}><Plus className="w-4 h-4" /> Novo Lançamento</Button> : <Button onClick={newPlan}><Plus className="w-4 h-4" /> Novo Plano</Button>} />
+      <PageHeader icon={Wallet} title="Financeiro" subtitle="Mensalidades, planos e recebimentos" action={tab === 'pag' ? <Button onClick={newPay}><Plus className="w-4 h-4" /> Novo Lançamento</Button> : tab === 'planos' ? <Button onClick={newPlan}><Plus className="w-4 h-4" /> Novo Plano</Button> : undefined} />
 
       <div className="grid sm:grid-cols-3 gap-4 mb-6">
         <Card><p className="text-xs uppercase tracking-wider text-[var(--gray-text)]">Recebido no mês</p><p className="text-2xl font-bold text-green-400 mt-1">{brl(kpi.recebido)}</p></Card>
@@ -125,7 +152,7 @@ export default function FinanceiroPage() {
       </div>
 
       <div className="flex gap-2 mb-4 border-b border-[var(--gray-dark)]">
-        {([['pag', 'Pagamentos'], ['planos', 'Planos']] as const).map(([k, l]) => (
+        {([['pag', 'Pagamentos'], ['planos', 'Planos'], ['pix', 'Pix']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-[var(--gold)] text-[var(--gold)]' : 'border-transparent text-[var(--gray-text)]'}`}>{l}</button>
         ))}
       </div>
@@ -145,8 +172,9 @@ export default function FinanceiroPage() {
                     <td className="px-5 py-4 text-[var(--gray-text)]">{dateBR(p.due_date)}</td>
                     <td className="px-5 py-4">{brl(p.amount)}</td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{p.method || '—'}</td>
-                    <td className="px-5 py-4"><span className={`px-2.5 py-1 rounded-full text-xs ${ST[s].cls}`}>{ST[s].label}{p.paid_date ? ` · ${dateBR(p.paid_date)}` : ''}</span></td>
+                    <td className="px-5 py-4"><span className={`px-2.5 py-1 rounded-full text-xs ${ST[s].cls}`}>{ST[s].label}{p.paid_date ? ` · ${dateBR(p.paid_date)}` : ''}</span>{p.claimed_at && p.status !== 'paid' && p.status !== 'cancelled' && <span title={`Avisou em ${dateTimeBR(p.claimed_at)}`} className="ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-[var(--gold)]/15 text-[var(--gold)]"><Clock className="w-3 h-3" /> Aluno avisou</span>}</td>
                     <td className="px-5 py-4"><div className="flex justify-end gap-1">
+                      {p.status !== 'paid' && p.status !== 'cancelled' && pix.enabled && <button title="Cobrar por WhatsApp com Pix" onClick={() => whatsCobranca(p)} className="p-2 text-[var(--gray-text)] hover:text-green-400"><MessageCircle className="w-4 h-4" /></button>}
                       {p.status !== 'paid' && p.status !== 'cancelled' && <button title="Marcar como pago" onClick={() => markPaid(p)} className="p-2 text-[var(--gray-text)] hover:text-green-400"><Check className="w-4 h-4" /></button>}
                       <button title="Editar" onClick={() => editPay(p)} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Pencil className="w-4 h-4" /></button>
                       <button title="Excluir" onClick={() => removePay(p)} className="p-2 text-[var(--gray-text)] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
@@ -156,6 +184,31 @@ export default function FinanceiroPage() {
             )}
           </Card>
         </>
+      ) : tab === 'pix' ? (
+        <div className="grid lg:grid-cols-2 gap-6">
+          <Card>
+            <h3 className="font-semibold mb-1">Receber por Pix</h3>
+            <p className="text-sm text-[var(--gray-text)] mb-4">Cadastre a chave onde o dinheiro cai. O aluno vê o QR e o copia e cola com o valor da fatura. A baixa é feita por você, com um clique, quando o dinheiro entrar.</p>
+            <form onSubmit={savePix} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Field label="Tipo da chave"><select value={pix.key_type} onChange={(e) => setPix({ ...pix, key_type: e.target.value as PixKeyType })} className={inputCls}>{KEY_TYPES.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</select></Field>
+                <Field label="Chave Pix *"><input value={pix.pix_key} onChange={(e) => setPix({ ...pix, pix_key: e.target.value })} placeholder={KEY_TYPES.find((k) => k.value === pix.key_type)?.placeholder} className={inputCls} /></Field>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Field label="Nome de quem recebe *" hint="Como aparece no seu banco. Máx. 25 letras."><input value={pix.receiver_name} onChange={(e) => setPix({ ...pix, receiver_name: e.target.value })} className={inputCls} /></Field>
+                <Field label="Cidade" hint="Máx. 15 letras."><input value={pix.city} onChange={(e) => setPix({ ...pix, city: e.target.value })} className={inputCls} /></Field>
+              </div>
+              <label className="flex items-center gap-2 text-sm text-[var(--gray-text)]"><input type="checkbox" checked={pix.enabled} onChange={(e) => setPix({ ...pix, enabled: e.target.checked })} /> Mostrar Pix para os alunos</label>
+              {pixMsg && <Notice type={pixMsg.t}>{pixMsg.m}</Notice>}
+              <div className="flex justify-end"><Button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</Button></div>
+            </form>
+          </Card>
+          <Card>
+            <h3 className="font-semibold mb-1">Teste de R$ 1,00</h3>
+            <p className="text-sm text-[var(--gray-text)] mb-4">Pague este QR com outro banco e confirme que o nome de quem recebe é o seu. O QR aparece depois de salvar com “Mostrar Pix” marcado.</p>
+            <PixPay settings={pix} amount={1} txid="CQFTESTE" />
+          </Card>
+        </div>
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {plans.length === 0 && <Empty>Nenhum plano. Crie o primeiro em "Novo Plano".</Empty>}
