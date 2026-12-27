@@ -242,6 +242,7 @@ export function NotificacoesForm() {
   const [body, setBody] = useState('')
   const [msg, setMsg] = useState<Msg>(null)
   const [busy, setBusy] = useState(false)
+  const [askAll, setAskAll] = useState(false)
   const msgRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (msg) msgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, [msg])
   const load = () => fetch('/api/push/status').then((r) => r.json()).then(setSt).catch(() => {})
@@ -256,8 +257,7 @@ export function NotificacoesForm() {
   }
   async function enviar(audience: 'me' | 'all') {
     if (!title.trim() || !body.trim()) return setMsg({ t: 'erro', s: 'Escreva o título e a mensagem.' })
-    if (audience === 'all' && !confirm('Enviar este aviso para todos os alunos que ativaram as notificações?')) return
-    setBusy(true); setMsg(null)
+    setAskAll(false); setBusy(true); setMsg(null)
     const r = await fetch('/api/push/enviar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audience, title, body }) })
     const j = await r.json().catch(() => ({})); setBusy(false)
     setMsg(r.ok ? { t: 'ok', s: j.devices ? `Enviado para ${j.sent} de ${j.devices} aparelho(s) com notificações ativas.` : 'Ninguém ativou as notificações ainda.' } : { t: 'erro', s: j.error ?? 'Falha no envio. Tente de novo.' })
@@ -296,7 +296,17 @@ export function NotificacoesForm() {
           <Field label="Mensagem"><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={240} rows={3} placeholder="Ex.: Bora treinar! Seu treino já está liberado." className={inputCls} /></Field>
           <div className="flex gap-3 flex-wrap">
             <button type="button" disabled={busy} onClick={() => enviar('me')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--gray-dark)] text-xs font-semibold uppercase tracking-wider hover:border-[var(--gold)] disabled:opacity-50"><Send className="w-4 h-4" /> Enviar teste para mim</button>
-            <button type="button" disabled={busy} onClick={() => enviar('all')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><Send className="w-4 h-4" /> Enviar para todos os alunos</button>
+            {!askAll ? (
+              <button type="button" disabled={busy} onClick={() => { if (!title.trim() || !body.trim()) return setMsg({ t: 'erro', s: 'Escreva o título e a mensagem.' }); setMsg(null); setAskAll(true) }} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><Send className="w-4 h-4" /> Enviar para todos os alunos</button>
+            ) : (
+              <div className="w-full p-3 rounded-lg border border-[var(--gold)] bg-[var(--graphite)]">
+                <p className="text-sm mb-3">Enviar este aviso para todos os aparelhos com notificações ativas?</p>
+                <div className="flex gap-3 flex-wrap">
+                  <button type="button" disabled={busy} onClick={() => enviar('all')} className="px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50">Sim, enviar agora</button>
+                  <button type="button" onClick={() => setAskAll(false)} className="px-5 py-2.5 rounded-full border border-[var(--gray-dark)] text-xs font-semibold uppercase tracking-wider">Cancelar</button>
+                </div>
+              </div>
+            )}
           </div>
           <div ref={msgRef}>{msg && <Notice type={msg.t}>{msg.s}</Notice>}</div>
         </div>
