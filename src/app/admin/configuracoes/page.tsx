@@ -1,6 +1,7 @@
 import { Settings, ImagePlus } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { FotosDoSite } from '@/components/admin/fotos-do-site'
+import { BackupDados } from '@/components/admin/backup-dados'
 import { ContactForm, FeaturesForm, MentoriaForm, ThemeForm, VideoTelaForm, NotificacoesForm } from '@/components/admin/config-forms'
 
 export default function ConfiguracoesPage() {
@@ -21,6 +22,7 @@ export default function ConfiguracoesPage() {
         <ThemeForm />
         <FeaturesForm />
         <MentoriaForm />
+        <BackupDados />
       </div>
     </div>
   )
