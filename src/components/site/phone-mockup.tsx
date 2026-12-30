@@ -84,7 +84,7 @@ export function PhoneMockup() {
           )}
         </div>
       </div>
-      <p className="text-center text-xs text-[var(--gray-text)] mt-4">Demonstração com dados e corpo ilustrativos. Toque no menu do celular.</p>
+      <p className="text-center text-xs text-[var(--gray-text)] mt-4">Demonstração com dados ilustrativos. Toque no menu do celular.</p>
     </div>
   )
 }
@@ -138,26 +138,24 @@ function Evolucao() {
   )
 }
 
+/** Pontos (em % da imagem) de cada região no corpo e posição do valor ao lado */
+const PONTOS = {
+  bd: { x: 38, y: 32, ty: 32, lado: 'l', nome: 'Braço direito' },
+  be: { x: 62, y: 32, ty: 32, lado: 'r', nome: 'Braço esquerdo' },
+  tr: { x: 54, y: 40, ty: 17, lado: 'r', nome: 'Tronco' },
+  pd: { x: 43, y: 58, ty: 70, lado: 'l', nome: 'Perna direita' },
+  pe: { x: 56.5, y: 58, ty: 70, lado: 'r', nome: 'Perna esquerda' },
+} as const
+const VAL = {
+  lean: { t: 'Massa magra segmentar', bd: '3,6', be: '3,5', tr: '28,1', pd: '10,2', pe: '10,1' },
+  fat: { t: 'Gordura segmentar', bd: '0,6', be: '0,6', tr: '4,9', pd: '1,8', pe: '1,8' },
+} as const
+const W = 24
+
 function Corpo() {
   const [modo, setModo] = useState<'lean' | 'fat'>('lean')
-  const V = {
-    lean: { t: 'Massa magra segmentar', bd: '3,6', be: '3,5', tr: '28,1', pd: '10,2', pe: '10,1', cor: '#E0C78F' },
-    fat: { t: 'Gordura segmentar', bd: '0,6', be: '0,6', tr: '4,9', pd: '1,8', pe: '1,8', cor: '#C6A45C' },
-  }[modo]
-  const body = (
-    <>
-      <circle cx="100" cy="30" r="15" />
-      <rect x="92" y="42" width="16" height="12" rx="4" />
-      <path d="M68 58 Q100 50 132 58 L128 146 Q100 154 72 146 Z" />
-      <rect x="44" y="58" width="19" height="92" rx="9.5" transform="rotate(7 53 58)" />
-      <rect x="137" y="58" width="19" height="92" rx="9.5" transform="rotate(-7 147 58)" />
-      <rect x="73" y="148" width="25" height="118" rx="12" />
-      <rect x="102" y="148" width="25" height="118" rx="12" />
-    </>
-  )
-  const lbl = (x: number, y: number, a: 'start' | 'end', t: string, v: string) => (
-    <g key={t}><text x={x} y={y} textAnchor={a} fontSize="7" fill="#B8B8B8">{t}</text><text x={x} y={y + 11} textAnchor={a} fontSize="11" fontWeight="800" fill={V.cor}>{v} <tspan fontSize="6.5" fontWeight="500" fill="#B8B8B8">kg</tspan></text></g>
-  )
+  const V = VAL[modo]
+  const ks = Object.keys(PONTOS) as (keyof typeof PONTOS)[]
   return (
     <>
       <p className="text-[10px] uppercase tracking-widest text-[var(--gray-text)]">Ficha de evolução</p>
@@ -165,27 +163,17 @@ function Corpo() {
       <div className="mt-2 flex gap-1 rounded-lg bg-black/60 p-0.5 text-[9px] font-semibold w-fit">
         {(['lean', 'fat'] as const).map((k) => <button key={k} type="button" onClick={() => setModo(k)} className={`rounded-md px-2.5 py-1 ${modo === k ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)]'}`}>{k === 'lean' ? 'Massa magra' : 'Gordura'}</button>)}
       </div>
-      <div className="relative mt-1 rounded-2xl border border-[var(--gray-dark)] bg-[#0B0F14] overflow-hidden">
-        <svg viewBox="0 0 200 276" className="w-full" role="img" aria-label="Corpo em 3D com a divisão por regiões">
-          <defs>
-            <radialGradient id="cqv" cx="38%" cy="30%" r="80%"><stop offset="0" stopColor="#E0C78F" stopOpacity=".95" /><stop offset=".45" stopColor="#C6A45C" stopOpacity=".55" /><stop offset="1" stopColor="#3a2e12" stopOpacity=".9" /></radialGradient>
-            <linearGradient id="cqs" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E0C78F" stopOpacity="0" /><stop offset=".5" stopColor="#E0C78F" stopOpacity=".55" /><stop offset="1" stopColor="#E0C78F" stopOpacity="0" /></linearGradient>
-            <clipPath id="cqc">{body}</clipPath>
-          </defs>
-          <g transform="translate(0 0)">
-            <g fill="url(#cqv)" stroke="#E0C78F" strokeOpacity=".7" strokeWidth=".8">{body}</g>
-            <g clipPath="url(#cqc)" stroke="#fff" strokeOpacity=".16" strokeWidth=".5" fill="none">
-              {Array.from({ length: 16 }, (_, i) => <ellipse key={i} cx="100" cy={20 + i * 16} rx="70" ry="5" />)}
-              <path d="M100 14V270M82 40V270M118 40V270" />
-            </g>
-            <g clipPath="url(#cqc)"><rect x="30" y="-30" width="140" height="30" fill="url(#cqs)" className="cq-scan"><animate attributeName="y" values="-30;276" dur="3.6s" repeatCount="indefinite" /></rect></g>
-          </g>
-          {lbl(6, 166, 'start', 'Braço direito', V.bd)}
-          {lbl(194, 166, 'end', 'Braço esquerdo', V.be)}
-          {lbl(194, 26, 'end', 'Tronco', V.tr)}
-          {lbl(6, 210, 'start', 'Perna direita', V.pd)}
-          {lbl(194, 210, 'end', 'Perna esquerda', V.pe)}
+      <div className="relative mt-1 aspect-square w-full overflow-hidden rounded-2xl border border-[var(--gray-dark)] bg-[#0B0F14]" style={{ containerType: 'inline-size' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/images/app-corpo-${modo}.webp`} alt="Corpo em 3D com a divisão por regiões" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden>
+          {ks.map((k) => { const p = PONTOS[k]; const x0 = p.lado === 'l' ? 3 + W : 97 - W; return <g key={k}><line x1={x0} y1={p.ty + 3} x2={p.x} y2={p.y} stroke="#E0C78F" strokeWidth="0.7" strokeOpacity=".9" /><circle cx={p.x} cy={p.y} r="1.4" fill="#E0C78F" stroke="#000" strokeOpacity=".6" strokeWidth=".5" /></g> })}
         </svg>
+        {ks.map((k) => { const p = PONTOS[k]; return (
+          <div key={k} className={`pointer-events-none absolute leading-tight ${p.lado === 'l' ? 'text-left' : 'text-right'}`} style={{ top: `${p.ty}%`, width: `${W}%`, [p.lado === 'l' ? 'left' : 'right']: '3%', textShadow: '0 1px 4px #000' } as React.CSSProperties}>
+            <span className="block text-white/80" style={{ fontSize: 'clamp(7px, 3cqw, 10px)' }}>{p.nome}</span>
+            <span className="block font-extrabold text-[var(--gold-light)]" style={{ fontSize: 'clamp(10px, 4.4cqw, 15px)' }}>{V[k]} kg</span>
+          </div>) })}
       </div>
     </>
   )
