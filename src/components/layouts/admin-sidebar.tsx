@@ -15,6 +15,7 @@ import {
   DollarSign,
   UserCog,
   Settings,
+  Bell,
   LogOut,
   Menu,
   X,
@@ -31,6 +32,7 @@ const navItems = [
   { href: '/admin/agenda', label: 'Agenda', icon: Calendar },
   { href: '/admin/financeiro', label: 'Financeiro', icon: DollarSign },
   { href: '/admin/equipe', label: 'Usuários', icon: UserCog },
+  { href: '/admin/avisos', label: 'Avisos', icon: Bell },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ]
 

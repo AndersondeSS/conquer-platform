@@ -244,6 +244,14 @@ export function NotificacoesForm() {
   const [msg, setMsg] = useState<Msg>(null)
   const [busy, setBusy] = useState(false)
   const [askAll, setAskAll] = useState(false)
+  const supabase = useSupabase()
+  const [mode, setMode] = useState<'all' | 'selected'>('all')
+  const [students, setStudents] = useState<{ id: string; full_name: string | null; profile_id: string | null }[]>([])
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [q, setQ] = useState('')
+  useEffect(() => { supabase.from('students').select('id, full_name, profile_id').order('full_name').then(({ data }) => setStudents((data ?? []) as typeof students)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = students.filter((s) => (s.full_name ?? '').toLowerCase().includes(q.trim().toLowerCase()))
+  const toggleSel = (id: string) => setSel((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const msgRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (msg) msgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, [msg])
   const load = () => fetch('/api/push/status').then((r) => r.json()).then(setSt).catch(() => {})
@@ -256,10 +264,10 @@ export function NotificacoesForm() {
     if (!r.ok) return setMsg({ t: 'erro', s: j.error ?? 'Não foi possível gerar.' })
     setKeys(j)
   }
-  async function enviar(audience: 'me' | 'all') {
+  async function enviar(audience: 'me' | 'all' | 'selected') {
     if (!title.trim() || !body.trim()) return setMsg({ t: 'erro', s: 'Escreva o título e a mensagem.' })
     setAskAll(false); setBusy(true); setMsg(null)
-    const r = await fetch('/api/push/enviar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audience, title, body }) })
+    const r = await fetch('/api/push/enviar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ audience, title, body, studentIds: audience === 'selected' ? [...sel] : undefined }) })
     const j = await r.json().catch(() => ({})); setBusy(false)
     setMsg(r.ok ? { t: 'ok', s: j.devices ? `Enviado para ${j.sent} de ${j.devices} aparelho(s) com notificações ativas.` : 'Ninguém ativou as notificações ainda.' } : { t: 'erro', s: j.error ?? 'Falha no envio. Tente de novo.' })
   }
@@ -270,7 +278,7 @@ export function NotificacoesForm() {
   )
   return (
     <Card>
-      <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Bell className="w-5 h-5 text-[var(--gold)]" /> Notificações no celular</h2>
+      <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Bell className="w-5 h-5 text-[var(--gold)]" /> Avisos para os alunos</h2>
       <p className="text-sm text-[var(--gray-text)] mb-4">Avisos que chegam no celular do aluno, mesmo com o app fechado. Alunos podem instalar o CONQUER FIT na tela inicial pelo próprio portal.</p>
       {st && !st.configured && (
         <div className="p-4 rounded-lg border border-[var(--gray-dark)] bg-[var(--graphite)] mb-4">
@@ -295,15 +303,42 @@ export function NotificacoesForm() {
           </div>
           <Field label="Título"><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Ex.: Treino de hoje" className={inputCls} /></Field>
           <Field label="Mensagem"><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={240} rows={3} placeholder="Ex.: Bora treinar! Seu treino já está liberado." className={inputCls} /></Field>
+          <div>
+            <p className="text-xs text-[var(--gray-text)] mb-2">Para quem enviar</p>
+            <div className="flex gap-2 flex-wrap mb-3">
+              {([['all', 'Todos os alunos'], ['selected', 'Escolher alunos']] as const).map(([k, l]) => (
+                <button key={k} type="button" onClick={() => { setMode(k); setAskAll(false) }} className={`px-4 py-2 rounded-full border text-xs font-semibold uppercase tracking-wider ${mode === k ? 'border-[var(--gold)] text-[var(--gold)]' : 'border-[var(--gray-dark)] text-[var(--gray-text)]'}`}>{l}</button>
+              ))}
+            </div>
+            {mode === 'selected' && (
+              <div className="rounded-lg border border-[var(--gray-dark)] bg-[var(--graphite)] p-3">
+                <div className="flex gap-2 items-center mb-2">
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar aluno" className={inputCls} />
+                  <button type="button" onClick={() => setSel(sel.size === shown.length && shown.length > 0 ? new Set() : new Set(shown.map((s) => s.id)))} className="whitespace-nowrap text-xs text-[var(--gold)] underline">{sel.size === shown.length && shown.length > 0 ? 'Desmarcar' : 'Marcar todos'}</button>
+                </div>
+                <div className="max-h-56 overflow-y-auto space-y-1">
+                  {shown.length === 0 && <p className="text-xs text-[var(--gray-text)] py-2">Nenhum aluno encontrado.</p>}
+                  {shown.map((s) => (
+                    <label key={s.id} className="flex items-center gap-3 py-1.5 px-2 rounded hover:bg-[var(--gray-dark)] cursor-pointer text-sm">
+                      <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggleSel(s.id)} className="accent-[var(--gold)] w-4 h-4" />
+                      <span className="flex-1 min-w-0 truncate">{s.full_name ?? 'Sem nome'}</span>
+                      {!s.profile_id && <span className="text-[10px] text-[var(--gray-text)]">sem acesso ao app</span>}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-[var(--gray-text)] mt-2">{sel.size} aluno(s) escolhido(s)</p>
+              </div>
+            )}
+          </div>
           <div className="flex gap-3 flex-wrap">
             <button type="button" disabled={busy} onClick={() => enviar('me')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--gray-dark)] text-xs font-semibold uppercase tracking-wider hover:border-[var(--gold)] disabled:opacity-50"><Send className="w-4 h-4" /> Enviar teste para mim</button>
             {!askAll ? (
-              <button type="button" disabled={busy} onClick={() => { if (!title.trim() || !body.trim()) return setMsg({ t: 'erro', s: 'Escreva o título e a mensagem.' }); setMsg(null); setAskAll(true) }} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><Send className="w-4 h-4" /> Enviar para todos os alunos</button>
+              <button type="button" disabled={busy} onClick={() => { if (!title.trim() || !body.trim()) return setMsg({ t: 'erro', s: 'Escreva o título e a mensagem.' }); if (mode === 'selected' && sel.size === 0) return setMsg({ t: 'erro', s: 'Marque pelo menos um aluno.' }); setMsg(null); setAskAll(true) }} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50"><Send className="w-4 h-4" /> {mode === 'all' ? 'Enviar para todos os alunos' : `Enviar para ${sel.size} aluno(s)`}</button>
             ) : (
               <div className="w-full p-3 rounded-lg border border-[var(--gold)] bg-[var(--graphite)]">
-                <p className="text-sm mb-3">Enviar este aviso para todos os aparelhos com notificações ativas?</p>
+                <p className="text-sm mb-3">{mode === 'all' ? 'Enviar este aviso para todos os aparelhos com notificações ativas?' : `Enviar este aviso para ${sel.size} aluno(s) escolhido(s)?`}</p>
                 <div className="flex gap-3 flex-wrap">
-                  <button type="button" disabled={busy} onClick={() => enviar('all')} className="px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50">Sim, enviar agora</button>
+                  <button type="button" disabled={busy} onClick={() => enviar(mode === 'all' ? 'all' : 'selected')} className="px-5 py-2.5 rounded-full bg-[var(--gold)] text-black text-xs font-semibold uppercase tracking-wider disabled:opacity-50">Sim, enviar agora</button>
                   <button type="button" onClick={() => setAskAll(false)} className="px-5 py-2.5 rounded-full border border-[var(--gray-dark)] text-xs font-semibold uppercase tracking-wider">Cancelar</button>
                 </div>
               </div>
