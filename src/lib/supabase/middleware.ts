@@ -55,6 +55,15 @@ export async function updateSession(request: NextRequest) {
       url.pathname = '/aluno'
       return NextResponse.redirect(url)
     }
+    if (isStudent && isAlunoPage && !request.nextUrl.pathname.startsWith('/aluno/financeiro')) {
+      const { data: st } = await supabase.from('students').select('access_locked').eq('profile_id', user.id).maybeSingle()
+      if (st?.access_locked) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/aluno/financeiro'
+        url.search = ''
+        return NextResponse.redirect(url)
+      }
+    }
     if (isAuthPage && !request.nextUrl.searchParams.get('erro')) {
       const url = request.nextUrl.clone()
       url.pathname = isStudent ? '/aluno' : '/admin'

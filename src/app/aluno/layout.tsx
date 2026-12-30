@@ -7,6 +7,7 @@ import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
 import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play, Bell, Ellipsis, Apple } from 'lucide-react'
 import { Suspense, useState } from 'react'
+import { useStudent } from '@/lib/use-student'
 
 const navItems = [
   { label: 'Início', href: '/aluno', icon: Home },
@@ -39,6 +40,10 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
     router.refresh()
   }
   const [open, setOpen] = useState(false)
+  const { me } = useStudent()
+  const locked = !!me?.access_locked
+  const items = locked ? navItems.filter((i) => i.href === '/aluno/financeiro') : navItems
+  const bottom = locked ? bottomItems.filter(() => false) : bottomItems
 
   return (
     <div className="min-h-screen bg-[var(--black)]">
@@ -62,7 +67,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
         </div>
 
         <nav className="p-4 space-y-1">
-          {navItems.map((item) => {
+          {items.map((item) => {
             const isActive = item.href === '/aluno' ? pathname === '/aluno' : pathname.startsWith(item.href)
             return (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
@@ -87,8 +92,8 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
       {open && <div className="fixed inset-0 bg-black/60 z-30 lg:hidden" onClick={() => setOpen(false)} />}
 
       <nav aria-label="Navegação principal" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--graphite)]/95 backdrop-blur border-t border-[var(--gray-dark)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="grid grid-cols-5">
-          {bottomItems.map((item) => {
+        <div className={locked ? 'grid grid-cols-1' : 'grid grid-cols-5'}>
+          {bottom.map((item) => {
             const on = item.href === '/aluno' ? pathname === '/aluno' : pathname.startsWith(item.href)
             return (
               <Link key={item.href} href={item.href} className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${on ? 'text-[var(--gold)]' : 'text-[var(--gray-text)]'}`}>
@@ -96,7 +101,7 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
               </Link>
             )
           })}
-          <button type="button" onClick={() => setOpen(true)} className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--gray-text)]"><Ellipsis className="w-5 h-5" />Mais</button>
+          {locked ? <Link href="/aluno/financeiro" className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--gold)]"><DollarSign className="w-5 h-5" />Faturas</Link> : <button type="button" onClick={() => setOpen(true)} className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--gray-text)]"><Ellipsis className="w-5 h-5" />Mais</button>}
         </div>
       </nav>
 

@@ -35,6 +35,7 @@ export default function MeuFinanceiro() {
   return (
     <div className="space-y-5">
       <PageHeader icon={DollarSign} title="Planos e Faturas" subtitle={me?.plans?.name ? `Plano atual: ${me.plans.name}` : 'Seus pagamentos'} />
+      {me?.access_locked && <Notice type="erro">Seu acesso aos treinos e demais áreas está suspenso por pendência financeira. Regularize abaixo (Pix) e avise seu professor para liberar na hora.{me.access_lock_reason ? ' Motivo: ' + me.access_lock_reason : ''}</Notice>}
       {msg && <Notice type="info">{msg}</Notice>}
       {rows.length === 0 ? <Empty>Seu professor ainda não lançou nenhum plano ou fatura.</Empty> : (
         <div className="space-y-2">{rows.map((p) => {

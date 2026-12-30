@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, Users, Pencil, Trash2, MessageCircle, KeyRound, Smartphone } from 'lucide-react'
+import { Plus, Search, Users, Pencil, Trash2, MessageCircle, KeyRound, Smartphone, Lock, LockOpen } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
@@ -14,7 +14,7 @@ import { AccessModal, api, appInviteText, type Credentials } from '@/components/
 type Plan = { id: string; name: string }
 type Student = {
   id: string; full_name: string | null; email: string | null; phone: string | null; goal: string | null; avatar_path: string | null
-  status: string; plan_id: string | null; profile_id: string | null; date_of_birth: string | null; notes: string | null; enrollment_date: string | null
+  status: string; plan_id: string | null; profile_id: string | null; date_of_birth: string | null; notes: string | null; enrollment_date: string | null; access_locked: boolean | null; access_lock_reason: string | null
   plans: { name: string } | null
 }
 
@@ -47,7 +47,7 @@ export default function AlunosPage() {
 
   const load = useCallback(async () => {
     const [s, p] = await Promise.all([
-      supabase.from('students').select('id, full_name, email, phone, goal, avatar_path, status, plan_id, profile_id, date_of_birth, notes, enrollment_date, plans(name)').order('created_at', { ascending: false }),
+      supabase.from('students').select('id, full_name, email, phone, goal, avatar_path, status, plan_id, profile_id, date_of_birth, notes, enrollment_date, access_locked, access_lock_reason, plans(name)').order('created_at', { ascending: false }),
       supabase.from('plans').select('id, name').eq('is_active', true).order('name'),
     ])
     setRows((s.data as unknown as Student[]) ?? [])
@@ -115,6 +115,20 @@ export default function AlunosPage() {
     setCred({ name: r.full_name ?? '', email: r.email ?? '', password: data.password, phone: r.phone, title: 'Nova senha gerada' })
   }
 
+  async function alternarBloqueio(r: Student) {
+    const bloquear = !r.access_locked
+    let motivo: string | null = null
+    if (bloquear) {
+      const m = prompt(`Bloquear o acesso de ${r.full_name}? Ele só verá o Financeiro (faturas e Pix) até você liberar.\n\nMotivo (opcional, o aluno vê):`, 'Pagamento em atraso')
+      if (m === null) return
+      motivo = m.trim() || null
+    }
+    const patch = bloquear ? { access_locked: true, access_lock_reason: motivo, access_locked_at: new Date().toISOString() } : { access_locked: false, access_lock_reason: null, access_locked_at: null }
+    const { error } = await supabase.from('students').update(patch).eq('id', r.id)
+    if (error) return alert('Não foi possível alterar o acesso: ' + error.message)
+    load()
+  }
+
   async function remove(r: Student) {
     if (!confirm(`Excluir ${r.full_name}? Treinos, avaliações e pagamentos dele também serão apagados.`)) return
     const { error } = await supabase.from('students').delete().eq('id', r.id)
@@ -159,13 +173,14 @@ export default function AlunosPage() {
                     </td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{r.goal || '—'}</td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{r.plans?.name || '—'}</td>
-                    <td className="px-5 py-4"><span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS[r.status]?.cls}`}>{STATUS[r.status]?.label ?? r.status}</span></td>
+                    <td className="px-5 py-4"><span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS[r.status]?.cls}`}>{STATUS[r.status]?.label ?? r.status}</span>{r.access_locked && <span title={r.access_lock_reason ?? ''} className="ml-2 px-2.5 py-1 rounded-full text-xs font-medium bg-red-500/15 text-red-400">Só financeiro</span>}</td>
                     <td className="px-5 py-4 text-[var(--gray-text)]">{dateBR(r.enrollment_date)}</td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
                         {r.phone && <a title="WhatsApp" target="_blank" rel="noreferrer" href={`https://wa.me/55${r.phone.replace(/\D/g, '').replace(/^55/, '')}`} className="p-2 text-[var(--gray-text)] hover:text-green-400"><MessageCircle className="w-4 h-4" /></a>}
                         {r.phone && <a title="Enviar link para instalar o app (WhatsApp)" target="_blank" rel="noreferrer" href={`https://wa.me/55${r.phone.replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent(appInviteText(r.full_name ?? 'aluno'))}`} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Smartphone className="w-4 h-4" /></a>}
                         <button title={r.profile_id ? 'Gerar nova senha' : 'Criar acesso (login)'} disabled={busyId === r.id} onClick={() => (r.profile_id ? novaSenha(r) : criarAcesso(r))} className={`p-2 hover:text-[var(--gold)] disabled:opacity-40 ${r.profile_id ? 'text-green-400' : 'text-[var(--gray-text)]'}`}><KeyRound className="w-4 h-4" /></button>
+                        {r.profile_id && <button title={r.access_locked ? 'Liberar acesso' : 'Bloquear acesso (só financeiro)'} onClick={() => alternarBloqueio(r)} className={`p-2 ${r.access_locked ? 'text-red-400 hover:text-green-400' : 'text-[var(--gray-text)] hover:text-red-400'}`}>{r.access_locked ? <LockOpen className="w-4 h-4" /> : <Lock className="w-4 h-4" />}</button>}
                         <button title="Editar" onClick={() => openEdit(r)} className="p-2 text-[var(--gray-text)] hover:text-[var(--gold)]"><Pencil className="w-4 h-4" /></button>
                         <button title="Excluir" onClick={() => remove(r)} className="p-2 text-[var(--gray-text)] hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                       </div>
