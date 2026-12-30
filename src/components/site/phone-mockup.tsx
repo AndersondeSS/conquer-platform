@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Dumbbell, Check, Calendar, TrendingUp, User, Flame, Eye, Clock, Award, ChevronRight } from 'lucide-react'
+import { Dumbbell, Check, ScanLine, TrendingUp, User, Flame, Eye, Award, ChevronRight } from 'lucide-react'
 
-type Tela = 'login' | 'treino' | 'evolucao' | 'agenda' | 'perfil'
-const ORDEM: Tela[] = ['login', 'treino', 'evolucao', 'agenda', 'perfil']
+type Tela = 'login' | 'treino' | 'evolucao' | 'corpo' | 'perfil'
+const ORDEM: Tela[] = ['login', 'treino', 'evolucao', 'corpo', 'perfil']
 const ABAS: { k: Tela; label: string; Icon: typeof Dumbbell }[] = [
   { k: 'treino', label: 'Treino', Icon: Dumbbell },
   { k: 'evolucao', label: 'Evolução', Icon: TrendingUp },
-  { k: 'agenda', label: 'Agenda', Icon: Calendar },
+  { k: 'corpo', label: 'Corpo', Icon: ScanLine },
   { k: 'perfil', label: 'Perfil', Icon: User },
 ]
 
@@ -70,7 +70,7 @@ export function PhoneMockup() {
               <div key={tela} className="cq-in flex-1 px-4 overflow-hidden">
                 {tela === 'treino' && <Treino />}
                 {tela === 'evolucao' && <Evolucao />}
-                {tela === 'agenda' && <Agenda />}
+                {tela === 'corpo' && <Corpo />}
                 {tela === 'perfil' && <Perfil />}
               </div>
               <nav className="grid grid-cols-4 border-t border-[var(--gray-dark)] bg-[var(--graphite)] py-1.5" aria-label="Menu do app de demonstração">
@@ -84,7 +84,7 @@ export function PhoneMockup() {
           )}
         </div>
       </div>
-      <p className="text-center text-xs text-[var(--gray-text)] mt-4">Demonstração com dados ilustrativos. Toque no menu do celular.</p>
+      <p className="text-center text-xs text-[var(--gray-text)] mt-4">Demonstração com dados e corpo ilustrativos. Toque no menu do celular.</p>
     </div>
   )
 }
@@ -138,21 +138,55 @@ function Evolucao() {
   )
 }
 
-function Agenda() {
-  const it = [['Seg', '07:00', 'Treino A'], ['Qua', '07:00', 'Treino B'], ['Sex', '07:00', 'Treino C'], ['Sáb', '09:00', 'Avaliação física']]
+function Corpo() {
+  const [modo, setModo] = useState<'lean' | 'fat'>('lean')
+  const V = {
+    lean: { t: 'Massa magra segmentar', bd: '3,6', be: '3,5', tr: '28,1', pd: '10,2', pe: '10,1', cor: '#E0C78F' },
+    fat: { t: 'Gordura segmentar', bd: '0,6', be: '0,6', tr: '4,9', pd: '1,8', pe: '1,8', cor: '#C6A45C' },
+  }[modo]
+  const body = (
+    <>
+      <circle cx="100" cy="30" r="15" />
+      <rect x="92" y="42" width="16" height="12" rx="4" />
+      <path d="M68 58 Q100 50 132 58 L128 146 Q100 154 72 146 Z" />
+      <rect x="44" y="58" width="19" height="92" rx="9.5" transform="rotate(7 53 58)" />
+      <rect x="137" y="58" width="19" height="92" rx="9.5" transform="rotate(-7 147 58)" />
+      <rect x="73" y="148" width="25" height="118" rx="12" />
+      <rect x="102" y="148" width="25" height="118" rx="12" />
+    </>
+  )
+  const lbl = (x: number, y: number, a: 'start' | 'end', t: string, v: string) => (
+    <g key={t}><text x={x} y={y} textAnchor={a} fontSize="7" fill="#B8B8B8">{t}</text><text x={x} y={y + 11} textAnchor={a} fontSize="11" fontWeight="800" fill={V.cor}>{v} <tspan fontSize="6.5" fontWeight="500" fill="#B8B8B8">kg</tspan></text></g>
+  )
   return (
     <>
-      <p className="text-[10px] uppercase tracking-widest text-[var(--gray-text)]">Sua agenda</p>
-      <p className="text-lg font-black leading-tight font-[family-name:var(--font-heading)]">Próximos treinos</p>
-      <ul className="mt-3 space-y-1.5">
-        {it.map(([dia, hora, t]) => (
-          <li key={dia} className="flex items-center gap-3 rounded-xl bg-[var(--graphite)] border border-[var(--gray-dark)] px-3 py-2.5">
-            <span className="w-9 text-center"><span className="block text-[9px] text-[var(--gray-text)] uppercase">{dia}</span><Clock className="w-3.5 h-3.5 mx-auto text-[var(--gold)]" /></span>
-            <span className="flex-1"><span className="block text-[11px] font-semibold">{t}</span><span className="block text-[9px] text-[var(--gray-text)]">{hora}</span></span>
-            <ChevronRight className="w-3.5 h-3.5 text-[var(--gray-text)]" />
-          </li>
-        ))}
-      </ul>
+      <p className="text-[10px] uppercase tracking-widest text-[var(--gray-text)]">Ficha de evolução</p>
+      <p className="text-[15px] font-black leading-tight font-[family-name:var(--font-heading)]">{V.t}</p>
+      <div className="mt-2 flex gap-1 rounded-lg bg-black/60 p-0.5 text-[9px] font-semibold w-fit">
+        {(['lean', 'fat'] as const).map((k) => <button key={k} type="button" onClick={() => setModo(k)} className={`rounded-md px-2.5 py-1 ${modo === k ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)]'}`}>{k === 'lean' ? 'Massa magra' : 'Gordura'}</button>)}
+      </div>
+      <div className="relative mt-1 rounded-2xl border border-[var(--gray-dark)] bg-[#0B0F14] overflow-hidden">
+        <svg viewBox="0 0 200 276" className="w-full" role="img" aria-label="Corpo em 3D com a divisão por regiões">
+          <defs>
+            <radialGradient id="cqv" cx="38%" cy="30%" r="80%"><stop offset="0" stopColor="#E0C78F" stopOpacity=".95" /><stop offset=".45" stopColor="#C6A45C" stopOpacity=".55" /><stop offset="1" stopColor="#3a2e12" stopOpacity=".9" /></radialGradient>
+            <linearGradient id="cqs" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E0C78F" stopOpacity="0" /><stop offset=".5" stopColor="#E0C78F" stopOpacity=".55" /><stop offset="1" stopColor="#E0C78F" stopOpacity="0" /></linearGradient>
+            <clipPath id="cqc">{body}</clipPath>
+          </defs>
+          <g transform="translate(0 0)">
+            <g fill="url(#cqv)" stroke="#E0C78F" strokeOpacity=".7" strokeWidth=".8">{body}</g>
+            <g clipPath="url(#cqc)" stroke="#fff" strokeOpacity=".16" strokeWidth=".5" fill="none">
+              {Array.from({ length: 16 }, (_, i) => <ellipse key={i} cx="100" cy={20 + i * 16} rx="70" ry="5" />)}
+              <path d="M100 14V270M82 40V270M118 40V270" />
+            </g>
+            <g clipPath="url(#cqc)"><rect x="30" y="-30" width="140" height="30" fill="url(#cqs)" className="cq-scan"><animate attributeName="y" values="-30;276" dur="3.6s" repeatCount="indefinite" /></rect></g>
+          </g>
+          {lbl(6, 166, 'start', 'Braço direito', V.bd)}
+          {lbl(194, 166, 'end', 'Braço esquerdo', V.be)}
+          {lbl(194, 26, 'end', 'Tronco', V.tr)}
+          {lbl(6, 210, 'start', 'Perna direita', V.pd)}
+          {lbl(194, 210, 'end', 'Perna esquerda', V.pe)}
+        </svg>
+      </div>
     </>
   )
 }
