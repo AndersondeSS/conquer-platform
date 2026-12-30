@@ -8,6 +8,10 @@ import { waLink, waDigits, igUrl, handle, defaultFocus, mediaOpt } from '@/lib/s
 import { SITE_URL } from '@/lib/site-url'
 import { SlotMedia } from '@/components/shared/slot-media'
 import { PHOTO_SLOTS } from '@/lib/site-photos'
+import { getReviews } from '@/lib/get-reviews'
+import { PhoneMockup } from '@/components/site/phone-mockup'
+import { Stars } from '@/components/site/stars'
+import { AvaliacaoForm } from '@/components/site/avaliacao-form'
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -38,6 +42,7 @@ const marquee = ['Treinos personalizados', 'Avaliação InBody', 'Evolução em 
 
 export default async function HomePage() {
   const photos = await getSitePhotos()
+  const reviews = await getReviews()
   const { contact, features: flags, focus, heroVideo, mediaOpts } = await getSiteSettings()
   const WA = waLink(contact.whatsapp)
   const IG = igUrl(contact.instagram)
@@ -78,6 +83,7 @@ export default async function HomePage() {
             <a href="#como-funciona" className="hover:text-[var(--white)] transition-colors">Como funciona</a>
             <a href="#sobre" className="hover:text-[var(--white)] transition-colors">Sobre</a>
             {showGallery && <a href="#resultados" className="hover:text-[var(--white)] transition-colors">Resultados</a>}
+            <a href="#depoimentos" className="hover:text-[var(--white)] transition-colors">Depoimentos</a>
           </div>
           <div className="flex items-center gap-3">
             <a href={IG} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hidden sm:block text-[var(--gray-text)] hover:text-[var(--gold)] transition-colors"><InstagramIcon className="w-5 h-5" /></a>
@@ -179,6 +185,20 @@ export default async function HomePage() {
         </div>
       </div>
 
+      {/* O app no celular */}
+      <section className="py-24 px-6 overflow-hidden">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+          <div>
+            <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">O app do aluno</p>
+            <h2 className="text-4xl md:text-6xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-6">Seu treino <span className="text-[var(--gold)]">no bolso</span></h2>
+            <p className="text-lg text-[var(--gray-text)] leading-relaxed mb-8 max-w-xl">Abra o app, veja o treino do dia, marque cada exercício e acompanhe a sua evolução. Funciona direto no navegador do celular, e dá para instalar na tela inicial.</p>
+            <ul className="space-y-3 mb-9">{['Treino do dia com vídeo de cada exercício', 'Avisos do Jorge direto no celular', 'Fotos, avaliações e gráficos de evolução'].map((t) => <li key={t} className="flex items-start gap-3"><span className="mt-0.5 w-5 h-5 rounded-full bg-[var(--gold)] text-black flex items-center justify-center shrink-0"><Check className="w-3 h-3" /></span>{t}</li>)}</ul>
+            <Link href="/instalar" className={`${pill} border-2 border-[var(--white)]/80 hover:bg-[var(--white)] hover:text-[var(--black)]`}>Como instalar o app <ArrowRight className="w-4 h-4" /></Link>
+          </div>
+          <PhoneMockup />
+        </div>
+      </section>
+
       {/* Tudo em um só lugar */}
       <section className="py-24 px-6">
         <div className="max-w-7xl mx-auto">
@@ -277,6 +297,34 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Depoimentos */}
+      <section id="depoimentos" className="py-24 px-6 bg-[var(--graphite)]/40">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-[var(--gold)] text-sm font-bold uppercase tracking-[0.3em] mb-3">Depoimentos</p>
+          <h2 className="text-4xl md:text-5xl font-black uppercase leading-[1] tracking-tight font-[family-name:var(--font-heading)] mb-6 max-w-3xl">O que dizem sobre o <span className="text-[var(--gold)]">Jorge</span></h2>
+          {reviews.count > 0 && (
+            <div className="flex items-center gap-4 mb-10">
+              <span className="text-5xl font-black font-[family-name:var(--font-heading)]">{reviews.average.toFixed(1).replace('.', ',')}</span>
+              <div><Stars value={reviews.average} className="w-5 h-5" /><p className="text-sm text-[var(--gray-text)] mt-1">{reviews.count} {reviews.count === 1 ? 'avaliação' : 'avaliações'}</p></div>
+            </div>
+          )}
+          <div className={`grid gap-6 ${reviews.count > 0 ? 'lg:grid-cols-[1.6fr_1fr]' : 'max-w-xl'} items-start`}>
+            {reviews.count > 0 && (
+              <div className="grid sm:grid-cols-2 gap-5">
+                {reviews.items.map((r) => (
+                  <figure key={r.id} className="rounded-[1.75rem] bg-[var(--graphite)] border border-[var(--gray-dark)] p-6">
+                    <Stars value={r.rating} />
+                    <blockquote className="text-sm leading-relaxed text-[var(--white)]/90 mt-3 whitespace-pre-wrap break-words">{r.comment}</blockquote>
+                    <figcaption className="mt-4 text-sm font-semibold flex items-center gap-2">{r.author_name}{r.source === 'aluno' && <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--gold)] text-black">Aluno</span>}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+            <AvaliacaoForm />
+          </div>
+        </div>
+      </section>
 
       {/* CTA */}
       <section className="py-24 px-6">
