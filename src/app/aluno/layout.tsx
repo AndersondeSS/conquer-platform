@@ -5,7 +5,7 @@ import { Logo } from '@/components/shared/logo'
 import { usePathname, useRouter } from 'next/navigation'
 import { ClientOnly } from '@/components/client-only'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play, Bell, Ellipsis } from 'lucide-react'
+import { Home, Dumbbell, TrendingUp, ClipboardCheck, Calendar, User, LogOut, Menu, X, Camera, Archive, DollarSign, Play, Bell, Ellipsis, Apple } from 'lucide-react'
 import { Suspense, useState } from 'react'
 
 const navItems = [
@@ -13,6 +13,7 @@ const navItems = [
   { label: 'Meus Treinos', href: '/aluno/treinos', icon: Dumbbell },
   { label: 'Vídeos de Exercícios', href: '/aluno/exercicios', icon: Play },
   { label: 'Avaliações', href: '/aluno/avaliacoes', icon: ClipboardCheck },
+  { label: 'Nutrição e água', href: '/aluno/nutricao', icon: Apple },
   { label: 'Meu Progresso', href: '/aluno/progresso', icon: Camera },
   { label: 'Minha Evolução', href: '/aluno/evolucao', icon: TrendingUp },
   { label: 'Arquivos', href: '/aluno/arquivos', icon: Archive },
