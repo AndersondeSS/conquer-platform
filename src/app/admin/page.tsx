@@ -103,11 +103,12 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-6xl">
-      <SystemVideoBanner title={`Olá${first ? ', ' + first : ''}`} subtitle="Resumo da operação" />
-      <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3"><LayoutDashboard className="w-7 h-7 text-[var(--gold)]" /> Olá{first ? `, ${first}` : ''}!</h1>
-        <p className="text-sm text-[var(--gray-text)] mt-1">Veja como está a sua operação hoje.</p>
-      </div>
+      <SystemVideoBanner title={`Olá${first ? ', ' + first : ''}`} subtitle="Veja como está a sua operação hoje." fallback={
+        <div className="mb-6">
+          <h1 className="text-2xl lg:text-3xl font-bold font-[family-name:var(--font-heading)] flex items-center gap-3"><LayoutDashboard className="w-7 h-7 text-[var(--gold)]" /> Olá{first ? `, ${first}` : ''}!</h1>
+          <p className="text-sm text-[var(--gray-text)] mt-1">Veja como está a sua operação hoje.</p>
+        </div>
+      } />
 
       <div className="flex gap-2 overflow-x-auto pb-2 mb-6 -mx-1 px-1">
         {SHORTCUTS.map((s) => (

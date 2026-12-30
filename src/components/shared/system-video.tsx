@@ -8,11 +8,11 @@ import { BackgroundVideo } from '@/components/shared/background-video'
 import { mergeHeroVideo, videoSource, focusStyle, defaultFocus, type ScreenVideo, type Focus } from '@/lib/site-config'
 
 function useSystemVideo() {
-  const [v, setV] = useState<ScreenVideo | null>(null)
+  const [v, setV] = useState<ScreenVideo | null | undefined>(undefined)
   useEffect(() => {
     createClient().from('site_settings').select('value').eq('key', 'hero_video').maybeSingle().then(({ data }) => {
       setV(data?.value ? mergeHeroVideo(data.value as never).system : null)
-    })
+    }, () => setV(null))
   }, [])
   return v
 }
@@ -25,9 +25,11 @@ export function SystemVideoBackdrop() {
 }
 
 /** Faixa de boas-vindas com o vídeo escolhido, nas telas iniciais do painel e do portal do aluno. */
-export function SystemVideoBanner({ title, subtitle }: { title: string; subtitle?: string }) {
+export function SystemVideoBanner({ title, subtitle, fallback }: { title: string; subtitle?: string; fallback?: React.ReactNode }) {
   const v = useSystemVideo()
-  if (!videoSource(v)) return null
+  if (v === undefined) return null
+  // sem vídeo escolhido, mostra o `fallback` (o cumprimento fica em um lugar só)
+  if (!videoSource(v)) return <>{fallback}</>
   return (
     <div className="relative rounded-2xl overflow-hidden h-40 sm:h-56 mb-6 border border-[var(--gray-dark)] bg-black">
       <BackgroundVideo v={v} />

@@ -132,7 +132,7 @@ export default async function HomePage() {
               {collage.length === 3 && (
                 <div className="grid grid-cols-[1fr_0.62fr] gap-4 items-start">
                   <div className="relative aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)]">
-                    <SlotMedia src={photos[collage[0]]} alt={alt(collage[0])} opt={opt(collage[0])} focus={fx(collage[0])} sound sizes="(min-width: 1024px) 30vw, 60vw" priority />
+                    <SlotMedia src={photos[collage[0]]} alt={alt(collage[0])} opt={opt(collage[0])} focus={fx(collage[0])} sizes="(min-width: 1024px) 30vw, 60vw" priority />
                   </div>
                   <div className="space-y-4 pt-10">
                     {collage.slice(1).map((k) => (
@@ -147,14 +147,14 @@ export default async function HomePage() {
                 <div className="grid grid-cols-2 gap-4 items-start">
                   {collage.map((k, i) => (
                     <div key={k} className={`relative aspect-[3/4] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)] ${i === 0 ? 'rounded-[2rem]' : 'rounded-[1.75rem] mt-10'}`}>
-                      <SlotMedia src={photos[k]} alt={alt(k)} opt={opt(k)} focus={fx(k)} sizes="(min-width: 1024px) 24vw, 45vw" priority={i === 0} sound={i === 0} />
+                      <SlotMedia src={photos[k]} alt={alt(k)} opt={opt(k)} focus={fx(k)} sizes="(min-width: 1024px) 24vw, 45vw" priority={i === 0} />
                     </div>
                   ))}
                 </div>
               )}
               {collage.length === 1 && (
                 <div className="relative mx-auto max-w-sm aspect-[3/4] rounded-[2rem] overflow-hidden shadow-2xl ring-1 ring-black/10 bg-[var(--graphite)]">
-                  <SlotMedia src={photos[collage[0]]} alt={alt(collage[0])} opt={opt(collage[0])} focus={fx(collage[0])} sound sizes="(min-width: 1024px) 30vw, 80vw" priority />
+                  <SlotMedia src={photos[collage[0]]} alt={alt(collage[0])} opt={opt(collage[0])} focus={fx(collage[0])} sizes="(min-width: 1024px) 30vw, 80vw" priority />
                 </div>
               )}
               {flags.floating_badges && (
