@@ -91,20 +91,22 @@ export function MetricChart({ rows }: { rows: Assessment[] }) {
 }
 
 /** Comparação lado a lado entre duas avaliações */
-export function CompareTable({ rows }: { rows: Assessment[] }) {
+export function CompareTable({ rows, fixed }: { rows: Assessment[]; fixed?: { before: Assessment; after: Assessment } }) {
   const asc = sorted(rows)
   const [ai, setAi] = useState(asc.length - 1)
   const [bi, setBi] = useState(Math.max(0, asc.length - 2))
   if (asc.length < 2) return <Card><p className="text-sm text-[var(--gray-text)] text-center py-6">Cadastre pelo menos 2 avaliações para comparar.</p></Card>
-  const A = asc[Math.min(ai, asc.length - 1)], B = asc[Math.min(bi, asc.length - 1)]
+  const A = fixed?.after ?? asc[Math.min(ai, asc.length - 1)], B = fixed?.before ?? asc[Math.min(bi, asc.length - 1)]
   const opt = asc.map((r, i) => <option key={r.id} value={i}>{dateBR(r.assessment_date)}</option>)
   const lines = METRICS.filter((m) => val(A, m.key) != null || val(B, m.key) != null)
   return (
     <Card className="!p-0 overflow-hidden">
       <div className="p-5 flex flex-wrap items-center gap-3 border-b border-[var(--gray-dark)]">
         <h2 className="font-semibold mr-auto">Comparação</h2>
-        <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Antes <select value={bi} onChange={(e) => setBi(Number(e.target.value))} className={inputCls + ' !py-1.5 !w-auto'}>{opt}</select></label>
-        <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Depois <select value={ai} onChange={(e) => setAi(Number(e.target.value))} className={inputCls + ' !py-1.5 !w-auto'}>{opt}</select></label>
+        {!fixed && <>
+          <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Antes <select value={bi} onChange={(e) => setBi(Number(e.target.value))} className={inputCls + ' !py-1.5 !w-auto'}>{opt}</select></label>
+          <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Depois <select value={ai} onChange={(e) => setAi(Number(e.target.value))} className={inputCls + ' !py-1.5 !w-auto'}>{opt}</select></label>
+        </>}
       </div>
       <div className="overflow-x-auto"><table className="w-full text-sm">
         <thead><tr className="text-left text-xs uppercase tracking-wider text-[var(--gray-text)] border-b border-[var(--gray-dark)]"><th className="px-5 py-3">Medida</th><th className="px-5 py-3">{dateBR(B.assessment_date)}</th><th className="px-5 py-3">{dateBR(A.assessment_date)}</th><th className="px-5 py-3">Variação</th></tr></thead>

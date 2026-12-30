@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, Empty, inputCls } from '@/components/ui/form'
 import { InBodyForm } from '@/components/admin/inbody-form'
-import { CompareTable, InBodyReport, MetricChart } from '@/components/admin/inbody-views'
+import { InBodyReport } from '@/components/admin/inbody-views'
+import { EvolucaoCompleta } from '@/components/admin/comparacao-visual'
 import { FichaAvaliacao } from '@/components/avaliacoes/FichaAvaliacao'
 import { useSession } from '@/lib/use-session'
 import { calc, MEASURES, num } from '@/lib/assessment'
@@ -121,7 +122,7 @@ export default function AvaliacoesPage() {
         </div>
         {tab === 'ficha' && <FichaAvaliacao rows={rows} gender={students.find((x) => x.id === sel)?.gender}
           onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />}
-        {tab === 'evolucao' && <><MetricChart rows={rows} /><CompareTable key={rows.length + sel} rows={rows} /></>}
+        {tab === 'evolucao' && <EvolucaoCompleta key={rows.length + sel} rows={rows} />}
         {tab === 'historico' && <Card className="!p-0 overflow-hidden">
           {rows.length === 0 ? <Empty>Nenhuma avaliação deste aluno.</Empty> : (
             <div className="overflow-x-auto"><table className="w-full text-sm">
