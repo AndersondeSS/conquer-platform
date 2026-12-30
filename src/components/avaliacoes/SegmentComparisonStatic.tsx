@@ -44,6 +44,9 @@ const SLOT: Record<Seg, { y: number; side: 'l' | 'r' }> = {
   bd: { y: 32, side: 'l' }, be: { y: 32, side: 'r' }, tr: { y: 17, side: 'r' }, pd: { y: 70, side: 'l' }, pe: { y: 70, side: 'r' },
 }
 const TEXT_W = 21 // largura (%) da caixa de texto
+/** Segundo ponto nas pernas (panturrilha): o laudo traz um valor só por perna, então a mesma medida marca coxa e panturrilha */
+const CALF: Record<Sex, Partial<Record<Seg, [number, number]>>> = { female: { pd: [44, 77], pe: [56.5, 77] }, male: { pd: [44.5, 77], pe: [55.5, 77] } }
+const CHIP_W = 24 // largura (%) do valor sobre o corpo no modo lado a lado
 const EDGE = 4 // margem (%) até a borda da imagem
 
 /** Modo Único: imagem inteira (sem corte) com valores sobre o corpo e linhas de ligação, como na ficha. */
@@ -115,8 +118,31 @@ function Panel({ sex, kind, m, prev, delta, flip, onFlip, onMissing }: { sex: Se
         <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-200">{TITLE[kind]}</h3>
       </header>
       <div className={`grid min-w-0 flex-1 grid-cols-1 items-center gap-4 p-3 md:grid-cols-[minmax(220px,1.15fr)_minmax(230px,1fr)]`}>
-        <div className={`relative mx-auto aspect-[3/4] w-full min-w-0 max-w-[420px] overflow-hidden rounded-lg`}>
+        <div className={`relative mx-auto aspect-[3/4] w-full min-w-0 max-w-[420px] overflow-hidden rounded-lg`} style={{ containerType: 'inline-size' }}>
           <BodyImage sex={sex} kind={kind} onMissing={onMissing} />
+          {/* linhas e valores sobre o corpo (a imagem quadrada aparece recortada nas laterais: 12,5% de cada lado) */}
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {SEG_ORDER.map((x) => {
+              const sl = SLOT[x], [ax, ay] = ANCHOR[sex][x], px = (ax - 12.5) / 0.75
+              const x0 = sl.side === 'l' ? 2 + CHIP_W + 0.5 : 98 - CHIP_W - 0.5
+              const c = CALF[sex][x], cx = c ? (c[0] - 12.5) / 0.75 : 0
+              return <g key={x}><line x1={x0} y1={sl.y} x2={px} y2={ay} stroke={colorFor(m[x].status)} strokeWidth="1.2" strokeOpacity="0.9" vectorEffect="non-scaling-stroke" />{c && <line x1={x0} y1={sl.y + 4} x2={cx} y2={c[1]} stroke={colorFor(m[x].status)} strokeWidth="1.2" strokeOpacity="0.9" vectorEffect="non-scaling-stroke" />}</g>
+            })}
+          </svg>
+          {SEG_ORDER.map((x) => { const c = CALF[sex][x]; return c ? <i key={`c-${x}`} className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-black/60" style={{ left: `${(c[0] - 12.5) / 0.75}%`, top: `${c[1]}%`, background: colorFor(m[x].status) }} /> : null })}
+          {SEG_ORDER.map((x) => <i key={`d-${x}`} className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-black/60" style={{ left: `${(ANCHOR[sex][x][0] - 12.5) / 0.75}%`, top: `${ANCHOR[sex][x][1]}%`, background: colorFor(m[x].status) }} />)}
+          {SEG_ORDER.map((x) => {
+            const d = m[x], sl = SLOT[x], key = `${kind}-${x}`, showD = delta !== flip.has(key)
+            const dl = deltaOf(d, prev?.[x]), good = dl ? deltaGood(kind, dl) : null
+            return (
+              <div key={x} className={`pointer-events-none absolute -translate-y-1/2 leading-tight ${sl.side === 'l' ? 'text-left' : 'text-right'}`}
+                style={{ top: `${sl.y}%`, width: `${CHIP_W}%`, [sl.side === 'l' ? 'left' : 'right']: '2%', textShadow: '0 1px 5px #000, 0 0 3px #000' } as CSSProperties}>
+                <span className="block truncate text-white/85" style={{ fontSize: 'clamp(8px, 2.6cqw, 11px)' }}>{SEG_LABEL[x]}</span>
+                <span className="block font-bold" style={{ fontSize: 'clamp(11px, 3.6cqw, 15px)', color: showD ? (good == null ? '#cfe' : good ? GOOD_COLOR : BAD_COLOR) : colorFor(d.status) }}>
+                  {showD ? (dl && dl.kg != null ? `${dl.kg > 0 ? '+' : ''}${fmt(dl.kg, 1)} kg` : '—') : `${fmt(d.kg, 1)} kg`}
+                </span>
+              </div>)
+          })}
         </div>
         <ul className="min-w-0 space-y-2">
           {SEG_ORDER.map((s) => {
