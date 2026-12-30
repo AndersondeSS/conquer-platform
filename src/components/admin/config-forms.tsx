@@ -158,7 +158,7 @@ export function MentoriaForm() {
 }
 
 
-function VideoSlot({ title, hint, v, setV }: { title: string; hint: string; v: ScreenVideo; setV: (n: ScreenVideo) => void }) {
+function VideoSlot({ title, hint, v, setV, onCommit }: { title: string; hint: string; v: ScreenVideo; setV: (n: ScreenVideo) => void; onCommit: (n: ScreenVideo) => void }) {
   const supabase = useSupabase()
   const [up, setUp] = useState(false)
   const [err, setErr] = useState('')
@@ -175,16 +175,18 @@ function VideoSlot({ title, hint, v, setV }: { title: string; hint: string; v: S
     setUp(false)
     if (r.error) return setErr('Não foi possível enviar o vídeo: ' + r.error.message)
     if (v.path) await supabase.storage.from('site-videos').remove([v.path])
-    setV({ ...v, path: np, url: '', enabled: true })
+    const n = { ...v, path: np, url: '', enabled: true }
+    setV(n); onCommit(n)
   }
   async function remover() {
     if (v.path) await supabase.storage.from('site-videos').remove([v.path])
-    setV({ ...v, path: '', url: '', enabled: false })
+    const n = { ...v, path: '', url: '', enabled: false }
+    setV(n); onCommit(n)
   }
 
   return (
     <div className="p-4 rounded-xl border border-[var(--gray-dark)] space-y-4">
-      <Toggle label={title} hint={hint} checked={v.enabled} onChange={(c) => setV({ ...v, enabled: c })} />
+      <Toggle label={title} hint={hint} checked={v.enabled} onChange={(c) => { const n = { ...v, enabled: c }; setV(n); onCommit(n) }} />
       <div className="grid md:grid-cols-2 gap-4">
         <Field label="Enviar vídeo (MP4, até 50 MB)">
           <input type="file" accept="video/mp4,video/webm,video/quicktime" disabled={up} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} className="block w-full text-sm text-[var(--gray-text)] file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-[var(--gold)] file:text-black file:font-semibold" />
@@ -221,13 +223,15 @@ export function VideoTelaForm() {
   const supabase = useSupabase()
   useEffect(() => { supabase.from('site_settings').select('value').eq('key', 'hero_video').maybeSingle().then(({ data }) => { if (data?.value) setH(mergeHeroVideo(data.value as Partial<HeroVideo>)) }) }, [supabase])
   void DEFAULT_SCREEN_VIDEO
+  /** Ao enviar ou remover um arquivo, já grava a configuração (não depende de clicar em Salvar) */
+  function persist(next: HeroVideo) { setH(next); save('hero_video', JSON.parse(JSON.stringify(next)), setMsg, setBusy, 'Vídeo enviado e salvo! O site e o sistema já usam o novo vídeo.') }
   return (
     <Card>
       <h2 className="text-lg font-semibold mb-2 flex items-center gap-2"><Film className="w-5 h-5 text-[var(--gold)]" /> Vídeo de Fundo</h2>
       <p className="text-xs text-[var(--gray-text)] mb-4">Escolha um vídeo que toca em loop, sem som, no fundo das telas iniciais. Prefira vídeos curtos (10 a 30 segundos) e leves.</p>
       <div className="space-y-4">
-        <VideoSlot title="Vídeo na página inicial do site" hint="Aparece no fundo da primeira tela do site público" v={h.site} setV={(n) => setH((p) => ({ ...p, site: n }))} />
-        <VideoSlot title="Vídeo no sistema (login e telas iniciais)" hint="Aparece no fundo da tela de login e na faixa de boas-vindas do painel e do portal do aluno" v={h.system} setV={(n) => setH((p) => ({ ...p, system: n }))} />
+        <VideoSlot title="Vídeo na página inicial do site" hint="Aparece no fundo da primeira tela do site público" v={h.site} setV={(n) => setH((p) => ({ ...p, site: n }))} onCommit={(n) => persist({ ...h, site: n })} />
+        <VideoSlot title="Vídeo no sistema (login e telas iniciais)" hint="Aparece no fundo da tela de login e na faixa de boas-vindas do painel e do portal do aluno" v={h.system} setV={(n) => setH((p) => ({ ...p, system: n }))} onCommit={(n) => persist({ ...h, system: n })} />
       </div>
       <SaveBar busy={busy} msg={msg} onSave={() => save('hero_video', JSON.parse(JSON.stringify(h)), setMsg, setBusy, 'Vídeo salvo! O site e o sistema já usam a nova configuração.')} />
     </Card>
