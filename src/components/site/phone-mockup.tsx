@@ -138,43 +138,35 @@ function Evolucao() {
   )
 }
 
-/** Pontos (em % da imagem) de cada região no corpo e posição do valor ao lado */
-const PONTOS = {
-  bd: { x: 38, y: 32, ty: 32, lado: 'l', nome: 'Braço direito' },
-  be: { x: 62, y: 32, ty: 32, lado: 'r', nome: 'Braço esquerdo' },
-  tr: { x: 54, y: 40, ty: 17, lado: 'r', nome: 'Tronco' },
-  pd: { x: 43, y: 58, ty: 70, lado: 'l', nome: 'Perna direita' },
-  pe: { x: 56.5, y: 58, ty: 70, lado: 'r', nome: 'Perna esquerda' },
-} as const
-const VAL = {
-  lean: { t: 'Massa magra segmentar', bd: '3,6', be: '3,5', tr: '28,1', pd: '10,2', pe: '10,1' },
-  fat: { t: 'Gordura segmentar', bd: '0,6', be: '0,6', tr: '4,9', pd: '1,8', pe: '1,8' },
-} as const
-const W = 24
+const REGIOES = [
+  ['Tronco', '28,1', 'Normal'],
+  ['Braço D.', '3,6', 'Acima'],
+  ['Braço E.', '3,5', 'Acima'],
+  ['Perna D.', '10,2', 'Normal'],
+  ['Perna E.', '10,1', 'Normal'],
+] as const
 
+/** Ficha de evolução: corpo em 3D girando e o valor de cada região (dados ilustrativos) */
 function Corpo() {
-  const [modo, setModo] = useState<'lean' | 'fat'>('lean')
-  const V = VAL[modo]
-  const ks = Object.keys(PONTOS) as (keyof typeof PONTOS)[]
   return (
     <>
       <p className="text-[10px] uppercase tracking-widest text-[var(--gray-text)]">Ficha de evolução</p>
-      <p className="text-[15px] font-black leading-tight font-[family-name:var(--font-heading)]">{V.t}</p>
-      <div className="mt-2 flex gap-1 rounded-lg bg-black/60 p-0.5 text-[9px] font-semibold w-fit">
-        {(['lean', 'fat'] as const).map((k) => <button key={k} type="button" onClick={() => setModo(k)} className={`rounded-md px-2.5 py-1 ${modo === k ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)]'}`}>{k === 'lean' ? 'Massa magra' : 'Gordura'}</button>)}
-      </div>
-      <div className="relative mt-1 aspect-square w-full overflow-hidden rounded-2xl border border-[var(--gray-dark)] bg-[#0B0F14]" style={{ containerType: 'inline-size' }}>
+      <p className="text-[15px] font-black leading-tight font-[family-name:var(--font-heading)]">Massa magra segmentar</p>
+      <div className="relative mt-2 overflow-hidden rounded-2xl border border-[var(--gray-dark)] bg-[#02060b]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/images/app-corpo-${modo}.webp`} alt="Corpo em 3D com a divisão por regiões" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
-        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden>
-          {ks.map((k) => { const p = PONTOS[k]; const x0 = p.lado === 'l' ? 3 + W : 97 - W; return <g key={k}><line x1={x0} y1={p.ty + 3} x2={p.x} y2={p.y} stroke="#E0C78F" strokeWidth="0.7" strokeOpacity=".9" /><circle cx={p.x} cy={p.y} r="1.4" fill="#E0C78F" stroke="#000" strokeOpacity=".6" strokeWidth=".5" /></g> })}
-        </svg>
-        {ks.map((k) => { const p = PONTOS[k]; return (
-          <div key={k} className={`pointer-events-none absolute leading-tight ${p.lado === 'l' ? 'text-left' : 'text-right'}`} style={{ top: `${p.ty}%`, width: `${W}%`, [p.lado === 'l' ? 'left' : 'right']: '3%', textShadow: '0 1px 4px #000' } as React.CSSProperties}>
-            <span className="block text-white/80" style={{ fontSize: 'clamp(7px, 3cqw, 10px)' }}>{p.nome}</span>
-            <span className="block font-extrabold text-[var(--gold-light)]" style={{ fontSize: 'clamp(10px, 4.4cqw, 15px)' }}>{V[k]} kg</span>
-          </div>) })}
+        <img src="/images/app-corpo-giro.gif" alt="Corpo em 3D girando, com os músculos em destaque" className="block w-full h-auto" draggable={false} />
       </div>
+      <ul className="mt-2 grid grid-cols-2 gap-1.5">
+        {REGIOES.map(([nome, kg, st], i) => (
+          <li key={nome} className={`rounded-xl bg-[var(--graphite)] border px-2.5 py-1.5 ${i === 0 ? 'col-span-2' : ''} ${st === 'Acima' ? 'border-orange-400/60' : 'border-[var(--gray-dark)]'}`}>
+            <span className="flex items-center justify-between gap-1">
+              <span className="text-[9px] uppercase tracking-wide text-[var(--gray-text)] truncate">{nome}</span>
+              <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded text-black ${st === 'Acima' ? 'bg-orange-400' : 'bg-lime-400'}`}>{st}</span>
+            </span>
+            <span className="block text-[13px] font-extrabold text-[var(--gold-light)]">{kg} <span className="text-[9px] font-semibold text-[var(--gray-text)]">kg</span></span>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
