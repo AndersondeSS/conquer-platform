@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ImagePlus, RotateCcw, Loader2, Crop, Film, Image as ImageIcon } from 'lucide-react'
+import { ImagePlus, RotateCcw, Loader2, Crop, Film, Image as ImageIcon, Scissors, Wand2 } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { defaultFocus, focusStyle, mediaOpt, type Focus, type FocusMap, type MediaOpt, type MediaOpts } from '@/lib/site-config'
 import { SlotMedia } from '@/components/shared/slot-media'
@@ -10,7 +10,10 @@ import { PHOTO_SLOTS, withFallbacks, type PhotoSlotKey, type SitePhotos } from '
 import { salvarFoto, salvarConfig } from '@/app/admin/configuracoes/actions'
 
 async function prepararImagem(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
+  const original = await createImageBitmap(file)
+  const sug = sugerirCorte(original)
+  const bitmap = (sug.t + sug.b + sug.l + sug.r) > 0 && Math.max(sug.t, sug.b, sug.l, sug.r) <= 12
+    ? await createImageBitmap(await recortar(original, sug)) : original
   const max = 1800
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
@@ -22,6 +25,59 @@ async function prepararImagem(file: File): Promise<Blob> {
   )
 }
 
+
+type Corte = { t: number; r: number; b: number; l: number }
+const SEM_CORTE: Corte = { t: 0, r: 0, b: 0, l: 0 }
+
+/** Procura bordas e cantos "de fundo" (branco ou transparente) que vieram junto da foto (ex.: print com cantos arredondados) e sugere quanto cortar de cada lado, em %. */
+function sugerirCorte(bitmap: ImageBitmap): Corte {
+  const w = Math.min(300, bitmap.width), h = Math.max(1, Math.round(bitmap.height * (w / bitmap.width)))
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(bitmap, 0, 0, w, h)
+  const d = ctx.getImageData(0, 0, w, h).data
+  const fundo = (x: number, y: number) => { const i = (y * w + x) * 4; return d[i + 3] < 30 || (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) }
+  const linha = (y: number) => { let n = 0; for (let x = 0; x < w; x++) if (fundo(x, y)) n++; return n / w }
+  const coluna = (x: number) => { let n = 0; for (let y = 0; y < h; y++) if (fundo(x, y)) n++; return n / h }
+  const lim = 0.9
+  let t = 0, b = 0, l = 0, r = 0
+  while (t < h * 0.3 && linha(t) >= lim) t++
+  while (b < h * 0.3 && linha(h - 1 - b) >= lim) b++
+  while (l < w * 0.3 && coluna(l) >= lim) l++
+  while (r < w * 0.3 && coluna(w - 1 - r) >= lim) r++
+  // cantos brancos que sobraram: corta pelo lado em que o bloco branco é menor
+  const cantos: [number, number, 't' | 'b', 'l' | 'r'][] = [[l, t, 't', 'l'], [w - 1 - r, t, 't', 'r'], [l, h - 1 - b, 'b', 'l'], [w - 1 - r, h - 1 - b, 'b', 'r']]
+  const acc = { t, b, l, r }
+  for (const [cx, cy, v, hz] of cantos) {
+    const sx = hz === 'l' ? 1 : -1, sy = v === 't' ? 1 : -1
+    if (cx < 0 || cy < 0 || cx >= w || cy >= h || !fundo(cx, cy)) continue
+    let bw = 0; while (bw < w * 0.3 && fundo(cx + sx * bw, cy)) bw++
+    let bh = 0; while (bh < h * 0.3 && fundo(cx, cy + sy * bh)) bh++
+    if (bw < 3 && bh < 3) continue
+    if (bh / h <= bw / w) acc[v] = Math.max(acc[v], (v === 't' ? t : b) + bh); else acc[hz] = Math.max(acc[hz], (hz === 'l' ? l : r) + bw)
+  }
+  const pct = (n: number, tot: number) => Math.min(30, Math.round((n / tot) * 1000) / 10)
+  return { t: pct(acc.t, h), b: pct(acc.b, h), l: pct(acc.l, w), r: pct(acc.r, w) }
+}
+
+async function carregarBitmap(url: string): Promise<ImageBitmap> {
+  const res = await fetch(url, { mode: 'cors', cache: 'no-store' })
+  if (!res.ok) throw new Error('Não foi possível abrir a foto atual.')
+  return await createImageBitmap(await res.blob())
+}
+
+async function recortar(bitmap: ImageBitmap, c: Corte): Promise<Blob> {
+  const sx = Math.round(bitmap.width * c.l / 100), sy = Math.round(bitmap.height * c.t / 100)
+  const sw = Math.max(1, Math.round(bitmap.width * (1 - (c.l + c.r) / 100))), sh = Math.max(1, Math.round(bitmap.height * (1 - (c.t + c.b) / 100)))
+  const scale = Math.min(1, 1800 / Math.max(sw, sh))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(sw * scale); canvas.height = Math.round(sh * scale)
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#080808'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+  return await new Promise((resolve, reject) => canvas.toBlob((bl) => (bl ? resolve(bl) : reject(new Error('Falha ao preparar a imagem.'))), 'image/jpeg', 0.9))
+}
+
 export function FotosDoSite() {
   const supabase = createClient()
   const [photos, setPhotos] = useState<SitePhotos>(withFallbacks(null))
@@ -31,6 +87,10 @@ export function FotosDoSite() {
   const [opts, setOpts] = useState<MediaOpts>({})
   const [edit, setEdit] = useState<PhotoSlotKey | null>(null)
   const [draft, setDraft] = useState<Focus>({ x: 50, y: 50, zoom: 1 })
+  const [cut, setCut] = useState<PhotoSlotKey | null>(null)
+  const [cutBmp, setCutBmp] = useState<ImageBitmap | null>(null)
+  const [corte, setCorte] = useState<Corte>(SEM_CORTE)
+  const [cutErr, setCutErr] = useState('')
   const inputs = useRef<Partial<Record<PhotoSlotKey, HTMLInputElement | null>>>({})
 
   useEffect(() => {
@@ -89,6 +149,33 @@ export function FotosDoSite() {
     setBusy(null)
     if (r.ok) { setFocus(next); setEdit(null); setMsg({ type: 'ok', text: 'Enquadramento salvo! Já aparece no site.' }) }
     else setMsg({ type: 'erro', text: r.error })
+  }
+
+  async function abrirCorte(k: PhotoSlotKey) {
+    setCut(k); setCutBmp(null); setCorte(SEM_CORTE); setCutErr('')
+    try {
+      const bmp = await carregarBitmap(photos[k])
+      setCutBmp(bmp); setCorte(sugerirCorte(bmp))
+    } catch (e) { setCutErr(e instanceof Error ? e.message : 'Não foi possível abrir a foto.') }
+  }
+  async function aplicarCorte() {
+    if (!cut || !cutBmp) return
+    const slot = cut
+    setBusy(slot); setCutErr('')
+    try {
+      const blob = await recortar(cutBmp, corte)
+      const path = `${slot}-${Date.now()}.jpg`
+      const { error: upErr } = await supabase.storage.from('site-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+      if (upErr) throw new Error(upErr.message)
+      const url = supabase.storage.from('site-photos').getPublicUrl(path).data.publicUrl
+      const res = await salvarFoto(slot, url)
+      if (!res.ok) throw new Error(res.error)
+      setPhotos((p) => ({ ...p, [slot]: url }))
+      setCut(null); setCutBmp(null)
+      setMsg({ type: 'ok', text: 'Bordas cortadas! A foto nova já aparece no site (a antiga continua guardada).' })
+    } catch (e) {
+      setCutErr(e instanceof Error ? e.message : 'Não foi possível salvar o corte.')
+    } finally { setBusy(null) }
   }
 
   async function enviar(slot: PhotoSlotKey, file: File) {
@@ -194,6 +281,15 @@ export function FotosDoSite() {
                 </button>
                 <button
                   type="button"
+                  title="Cortar bordas e cantos da foto"
+                  disabled={busy !== null}
+                  onClick={() => abrirCorte(s.key)}
+                  className="px-3 py-2 rounded-lg border border-[var(--gray-dark)] text-[var(--gray-text)] hover:text-[var(--white)] disabled:opacity-50"
+                >
+                  <Scissors className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
                   title="Ajustar enquadramento"
                   disabled={busy !== null}
                   onClick={() => abrirEnquadre(s.key)}
@@ -215,6 +311,34 @@ export function FotosDoSite() {
           </div>
         ))}
       </div>
+      <Modal open={cut !== null} onClose={() => setCut(null)} title="Cortar bordas da foto">
+        {cut && (
+          <div className="space-y-4">
+            <p className="text-xs text-[var(--gray-text)]">Tira faixas e cantos que vieram junto da foto (por exemplo um pedaço branco no canto). A foto cortada substitui a atual no site e a antiga continua guardada.</p>
+            {cutErr && <p className="text-xs text-red-400">{cutErr}</p>}
+            {!cutBmp && !cutErr && <p className="text-sm text-[var(--gray-text)] flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Abrindo a foto...</p>}
+            {cutBmp && (() => {
+              const kw = 1 - (corte.l + corte.r) / 100, kh = 1 - (corte.t + corte.b) / 100
+              return (
+                <>
+                  <div className="mx-auto w-full max-w-[300px] rounded-xl overflow-hidden border border-[var(--gold)]/40 bg-[#080808] relative" style={{ aspectRatio: String((cutBmp.width * kw) / (cutBmp.height * kh)) }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photos[cut]} alt="" crossOrigin="anonymous" className="absolute max-w-none" style={{ width: `${100 / kw}%`, height: `${100 / kh}%`, left: `${-(corte.l / 100) / kw * 100}%`, top: `${-(corte.t / 100) / kh * 100}%` }} />
+                  </div>
+                  {([['t', 'Cortar do topo'], ['b', 'Cortar da base'], ['l', 'Cortar da esquerda'], ['r', 'Cortar da direita']] as const).map(([k, label]) => (
+                    <label key={k} className="block text-xs text-[var(--gray-text)]">{label}: {corte[k]}%
+                      <input type="range" min={0} max={40} step={0.5} value={corte[k]} onChange={(e) => setCorte((c) => ({ ...c, [k]: Number(e.target.value) }))} className="w-full accent-[var(--gold)]" />
+                    </label>))}
+                  <div className="flex gap-3 flex-wrap">
+                    <button type="button" onClick={aplicarCorte} disabled={busy !== null || (corte.t + corte.b + corte.l + corte.r === 0)} className="px-6 py-3 rounded-lg bg-[var(--gold)] text-black text-sm font-semibold uppercase tracking-wider disabled:opacity-50">Aplicar corte</button>
+                    <button type="button" onClick={() => setCorte(sugerirCorte(cutBmp))} className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-[var(--gray-dark)] text-sm text-[var(--gray-text)]"><Wand2 className="w-4 h-4" /> Sugerir</button>
+                    <button type="button" onClick={() => setCorte(SEM_CORTE)} className="px-4 py-3 rounded-lg border border-[var(--gray-dark)] text-sm text-[var(--gray-text)]">Zerar</button>
+                  </div>
+                </>
+              )
+            })()}
+          </div>)}
+      </Modal>
       <Modal open={edit !== null} onClose={() => setEdit(null)} title="Ajustar enquadramento">
         {edit && (
           <div className="space-y-4">
