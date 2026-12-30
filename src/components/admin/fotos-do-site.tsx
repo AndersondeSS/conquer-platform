@@ -78,6 +78,15 @@ async function recortar(bitmap: ImageBitmap, c: Corte): Promise<Blob> {
   return await new Promise((resolve, reject) => canvas.toBlob((bl) => (bl ? resolve(bl) : reject(new Error('Falha ao preparar a imagem.'))), 'image/jpeg', 0.9))
 }
 
+/** Corta o que sobra (centralizado) para a foto ter a mesma proporção do quadro do site; assim ela preenche o quadro sem fundo e sem perder nada além do corte mostrado. */
+function encaixar(bmp: ImageBitmap, c: Corte, q: number): Corte {
+  const w = bmp.width * (1 - (c.l + c.r) / 100), h = bmp.height * (1 - (c.t + c.b) / 100)
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  if (w / h > q) { const x = ((w - q * h) / 2 / bmp.width) * 100; return { ...c, l: r1(c.l + x), r: r1(c.r + x) } }
+  const y = ((h - w / q) / 2 / bmp.height) * 100
+  return { ...c, t: r1(c.t + y), b: r1(c.b + y) }
+}
+
 export function FotosDoSite() {
   const supabase = createClient()
   const [photos, setPhotos] = useState<SitePhotos>(withFallbacks(null))
@@ -171,8 +180,12 @@ export function FotosDoSite() {
       const res = await salvarFoto(slot, url)
       if (!res.ok) throw new Error(res.error)
       setPhotos((p) => ({ ...p, [slot]: url }))
+      const q = slot === 'perfil' ? 1 : 0.75
+      const fw = cutBmp.width * (1 - (corte.l + corte.r) / 100), fh = cutBmp.height * (1 - (corte.t + corte.b) / 100)
+      const bate = Math.abs(fw / fh / q - 1) < 0.03
+      if (bate && opt(slot).fit !== 'cover') await setOpt(slot, { fit: 'cover' })
       setCut(null); setCutBmp(null)
-      setMsg({ type: 'ok', text: 'Bordas cortadas! A foto nova já aparece no site (a antiga continua guardada).' })
+      setMsg({ type: 'ok', text: bate ? 'Foto cortada no formato do quadro! Já aparece no site, sem fundo (a antiga continua guardada).' : 'Bordas cortadas! A foto nova já aparece no site (a antiga continua guardada).' })
     } catch (e) {
       setCutErr(e instanceof Error ? e.message : 'Não foi possível salvar o corte.')
     } finally { setBusy(null) }
@@ -223,7 +236,7 @@ export function FotosDoSite() {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {PHOTO_SLOTS.map((s) => (
           <div key={s.key} className="bg-[var(--black)] border border-[var(--gray-dark)] rounded-xl overflow-hidden">
-            <div className={`relative aspect-[4/3] bg-[var(--graphite)] overflow-hidden ${opt(s.key).enabled ? '' : 'opacity-40'}`}>
+            <div className={`relative ${s.key === 'perfil' ? 'aspect-square' : 'aspect-[3/4]'} bg-[var(--graphite)] overflow-hidden ${opt(s.key).enabled ? '' : 'opacity-40'}`}>
               <SlotMedia src={photos[s.key]} alt={s.alt} opt={opt(s.key)} focus={initial(s.key)} sizes="(min-width: 768px) 30vw, 50vw" />
               {!opt(s.key).enabled && <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold uppercase tracking-wider bg-black/50">Escondida no site</span>}
               {busy === s.key && (
@@ -314,7 +327,7 @@ export function FotosDoSite() {
       <Modal open={cut !== null} onClose={() => setCut(null)} title="Cortar bordas da foto">
         {cut && (
           <div className="space-y-4">
-            <p className="text-xs text-[var(--gray-text)]">Tira faixas e cantos que vieram junto da foto (por exemplo um pedaço branco no canto). A foto cortada substitui a atual no site e a antiga continua guardada.</p>
+            <p className="text-xs text-[var(--gray-text)]">Tira faixas e cantos que vieram junto da foto (por exemplo um pedaço branco no canto). Use Encaixar no quadro para deixar a foto na mesma proporção do quadro do site: ela preenche tudo, sem fundo. A foto cortada substitui a atual e a antiga continua guardada.</p>
             {cutErr && <p className="text-xs text-red-400">{cutErr}</p>}
             {!cutBmp && !cutErr && <p className="text-sm text-[var(--gray-text)] flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Abrindo a foto...</p>}
             {cutBmp && (() => {
@@ -327,10 +340,11 @@ export function FotosDoSite() {
                   </div>
                   {([['t', 'Cortar do topo'], ['b', 'Cortar da base'], ['l', 'Cortar da esquerda'], ['r', 'Cortar da direita']] as const).map(([k, label]) => (
                     <label key={k} className="block text-xs text-[var(--gray-text)]">{label}: {corte[k]}%
-                      <input type="range" min={0} max={40} step={0.5} value={corte[k]} onChange={(e) => setCorte((c) => ({ ...c, [k]: Number(e.target.value) }))} className="w-full accent-[var(--gold)]" />
+                      <input type="range" min={0} max={45} step={0.5} value={corte[k]} onChange={(e) => setCorte((c) => ({ ...c, [k]: Number(e.target.value) }))} className="w-full accent-[var(--gold)]" />
                     </label>))}
                   <div className="flex gap-3 flex-wrap">
                     <button type="button" onClick={aplicarCorte} disabled={busy !== null || (corte.t + corte.b + corte.l + corte.r === 0)} className="px-6 py-3 rounded-lg bg-[var(--gold)] text-black text-sm font-semibold uppercase tracking-wider disabled:opacity-50">Aplicar corte</button>
+                    <button type="button" onClick={() => setCorte((c) => encaixar(cutBmp, c, cut === 'perfil' ? 1 : 0.75))} className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-[var(--gold)] text-sm text-[var(--gold)]"><Crop className="w-4 h-4" /> Encaixar no quadro</button>
                     <button type="button" onClick={() => setCorte(sugerirCorte(cutBmp))} className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-[var(--gray-dark)] text-sm text-[var(--gray-text)]"><Wand2 className="w-4 h-4" /> Sugerir</button>
                     <button type="button" onClick={() => setCorte(SEM_CORTE)} className="px-4 py-3 rounded-lg border border-[var(--gray-dark)] text-sm text-[var(--gray-text)]">Zerar</button>
                   </div>
