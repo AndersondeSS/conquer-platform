@@ -1,15 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, CalendarDays, ChevronLeft, ChevronRight, Trash2, Video } from 'lucide-react'
+import { Plus, CalendarDays, ChevronLeft, ChevronRight, Trash2, Video, MessageCircle, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Field, Notice, PageHeader, inputCls } from '@/components/ui/form'
 import { useSession } from '@/lib/use-session'
 import { addDays, isoToManaus, manausToISO, timeBR, todayISO, weekStart } from '@/lib/format'
+import { AgendaConfigCard } from '@/components/admin/agenda-config'
+import { msgConfirmado, msgLembrete, msgNovaAula, msgRecusado, waTo, when } from '@/lib/agenda'
 
-type Appt = { id: string; student_id: string | null; title: string; start_time: string; end_time: string; status: string; notes: string | null; mode: string | null; meeting_url: string | null; students: { full_name: string | null } | null }
-type Stu = { id: string; full_name: string | null }
+type Appt = { id: string; student_id: string | null; title: string; start_time: string; end_time: string; status: string; notes: string | null; mode: string | null; meeting_url: string | null; students: { full_name: string | null; phone: string | null } | null }
+type Stu = { id: string; full_name: string | null; phone: string | null }
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   scheduled: { label: 'Agendado', cls: 'border-blue-500/50 bg-blue-500/10' },
@@ -17,6 +19,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   completed: { label: 'Concluído', cls: 'border-[var(--gold)]/50 bg-[var(--gold)]/10' },
   cancelled: { label: 'Cancelado', cls: 'border-red-500/40 bg-red-500/10 opacity-60' },
   no_show: { label: 'Faltou', cls: 'border-yellow-500/40 bg-yellow-500/10 opacity-70' },
+  requested: { label: 'Aguardando confirmação', cls: 'border-yellow-400/60 bg-yellow-400/10' },
+  declined: { label: 'Recusado', cls: 'border-red-500/40 bg-red-500/10 opacity-60' },
 }
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const blank = () => ({ title: 'Treino', student_id: '', date: todayISO(), start: '07:00', end: '08:00', status: 'scheduled', mode: 'presencial', meeting_url: '', notes: '' })
@@ -31,19 +35,37 @@ export default function AgendaPage() {
   const [form, setForm] = useState(blank())
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
+  const [aviso, setAviso] = useState<{ s: string; href: string } | null>(null)
+  const [pend, setPend] = useState<Appt[]>([])
+  const [amanha, setAmanha] = useState<Appt[]>([])
 
   const load = useCallback(async () => {
     const from = manausToISO(week, '00:00')
     const to = manausToISO(addDays(week, 7), '00:00')
     const [a, s] = await Promise.all([
-      supabase.from('appointments').select('id, student_id, title, start_time, end_time, status, notes, mode, meeting_url, students(full_name)').gte('start_time', from).lt('start_time', to).order('start_time'),
-      supabase.from('students').select('id, full_name').in('status', ['active', 'assessment', 'lead']).order('full_name'),
+      supabase.from('appointments').select('id, student_id, title, start_time, end_time, status, notes, mode, meeting_url, students(full_name, phone)').gte('start_time', from).lt('start_time', to).order('start_time'),
+      supabase.from('students').select('id, full_name, phone').in('status', ['active', 'assessment', 'lead']).order('full_name'),
     ])
     setRows((a.data as unknown as Appt[]) ?? [])
     setStudents(s.data ?? [])
+    const sel = 'id, student_id, title, start_time, end_time, status, notes, mode, meeting_url, students(full_name, phone)'
+    const [pq, tq] = await Promise.all([
+      supabase.from('appointments').select(sel).eq('status', 'requested').gte('start_time', new Date().toISOString()).order('start_time'),
+      supabase.from('appointments').select(sel).in('status', ['scheduled', 'confirmed']).gte('start_time', manausToISO(addDays(todayISO(), 1), '00:00')).lt('start_time', manausToISO(addDays(todayISO(), 2), '00:00')).order('start_time'),
+    ])
+    setPend((pq.data as unknown as Appt[]) ?? []); setAmanha((tq.data as unknown as Appt[]) ?? [])
   }, [supabase, week])
   useEffect(() => { load() }, [load])
 
+  const notify = (id: string, event: string) => fetch('/api/agenda/notificar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, event }) }).catch(() => {})
+  async function decidir(r: Appt, ok: boolean) {
+    const { error } = await supabase.from('appointments').update({ status: ok ? 'confirmed' : 'declined' }).eq('id', r.id)
+    if (error) return alert('Não foi possível atualizar: ' + error.message)
+    notify(r.id, ok ? 'confirmado' : 'recusado')
+    const href = waTo(r.students?.phone, (ok ? msgConfirmado : msgRecusado)(r.students?.full_name ?? null, r.start_time))
+    setAviso({ s: ok ? `Aula de ${r.students?.full_name ?? 'aluno'} confirmada.` : `Pedido de ${r.students?.full_name ?? 'aluno'} recusado.`, href })
+    load()
+  }
   function openNew(date?: string) { setEditing(null); setForm({ ...blank(), date: date ?? todayISO() }); setErr(''); setOpen(true) }
   function openEdit(r: Appt) {
     const s = isoToManaus(r.start_time), e = isoToManaus(r.end_time)
@@ -63,9 +85,14 @@ export default function AgendaPage() {
       start_time: manausToISO(form.date, form.start), end_time: manausToISO(form.date, form.end),
       status: form.status, mode: form.mode, meeting_url: form.mode === 'online' ? form.meeting_url.trim() || null : null, notes: form.notes.trim() || null,
     }
-    const { error } = editing ? await supabase.from('appointments').update(payload).eq('id', editing) : await supabase.from('appointments').insert({ ...payload, organization_id: session.orgId, trainer_id: session.userId })
+    const { data: saved, error } = editing ? await supabase.from('appointments').update(payload).eq('id', editing).select('id').maybeSingle() : await supabase.from('appointments').insert({ ...payload, organization_id: session.orgId, trainer_id: session.userId }).select('id').maybeSingle()
     setSaving(false)
     if (error) return setErr('Não foi possível salvar: ' + error.message)
+    const stu = students.find((x) => x.id === form.student_id)
+    if (!editing && stu && saved) {
+      notify(saved.id, 'novo')
+      setAviso({ s: `Aula marcada para ${stu.full_name ?? 'o aluno'}.`, href: waTo(stu.phone, msgNovaAula(stu.full_name, payload.start_time)) })
+    }
     setOpen(false); load()
   }
 
@@ -83,6 +110,24 @@ export default function AgendaPage() {
   return (
     <div>
       <PageHeader icon={CalendarDays} title="Agenda" subtitle="Treinos, avaliações e mentorias online" action={<Button onClick={() => openNew()}><Plus className="w-4 h-4" /> Novo Agendamento</Button>} />
+
+      {aviso && <div className="mb-4"><Notice type="ok">{aviso.s}{aviso.href && <> <a href={aviso.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline font-semibold"><MessageCircle className="w-4 h-4" />Avisar o aluno no WhatsApp</a></>}</Notice></div>}
+      {pend.length > 0 && (
+        <div className="mb-6 rounded-xl border border-yellow-400/50 bg-yellow-400/5 p-4">
+          <h2 className="font-semibold mb-3">Pedidos de aula aguardando você ({pend.length})</h2>
+          <ul className="space-y-2">{pend.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span><b>{r.students?.full_name ?? 'Aluno'}</b> · {when(r.start_time)}</span>
+              <span className="flex gap-2"><Button size="sm" onClick={() => decidir(r, true)}><Check className="w-4 h-4" />Confirmar</Button><Button size="sm" variant="ghost" onClick={() => decidir(r, false)}><X className="w-4 h-4" />Recusar</Button></span>
+            </li>))}</ul>
+        </div>)}
+      <AgendaConfigCard />
+      {amanha.length > 0 && (
+        <div className="mb-6 rounded-xl border border-[var(--gray-dark)] bg-[var(--graphite)] p-4">
+          <h2 className="font-semibold mb-3">Aulas de amanhã — lembrar no WhatsApp</h2>
+          <ul className="space-y-2">{amanha.map((r) => { const href = waTo(r.students?.phone, msgLembrete(r.students?.full_name ?? null, r.start_time)); return (
+            <li key={r.id} className="flex items-center justify-between gap-2 text-sm"><span>{timeBR(r.start_time)} · {r.students?.full_name ?? 'Sem aluno'}</span>{href ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-green-400 hover:underline"><MessageCircle className="w-4 h-4" />Lembrar</a> : <span className="text-xs text-[var(--gray-text)]">sem telefone</span>}</li>) })}</ul>
+        </div>)}
 
       <div className="flex items-center gap-2 mb-6">
         <button onClick={() => setWeek(addDays(week, -7))} className="p-2 rounded-lg border border-[var(--gray-dark)] hover:border-[var(--gold)]"><ChevronLeft className="w-4 h-4" /></button>
@@ -133,7 +178,8 @@ export default function AgendaPage() {
           <Field label="Observações"><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputCls} /></Field>
           {err && <Notice type="erro">{err}</Notice>}
           <div className="flex justify-between pt-2">
-            {editing ? <Button type="button" variant="ghost" onClick={remove}><Trash2 className="w-4 h-4" /> Excluir</Button> : <span />}
+            <span className="flex gap-2">{editing && <Button type="button" variant="ghost" onClick={remove}><Trash2 className="w-4 h-4" /> Excluir</Button>}
+              {editing && (() => { const stu = students.find((x) => x.id === form.student_id); const href = stu ? waTo(stu.phone, msgLembrete(stu.full_name, manausToISO(form.date, form.start))) : ''; return href ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-3 text-sm text-green-400 hover:underline"><MessageCircle className="w-4 h-4" />WhatsApp</a> : null })()}</span>
             <div className="flex gap-3">
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
               <Button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar'}</Button>

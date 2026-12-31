@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/lembretes?quando=amanha", "schedule": "0 21 * * *" },
+    { "path": "/api/cron/lembretes?quando=hoje", "schedule": "0 10 * * *" }
+  ]
+}
