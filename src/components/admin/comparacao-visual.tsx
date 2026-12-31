@@ -8,6 +8,7 @@ import { inputCls } from '@/components/ui/form'
 import { Assessment, METRICS, SEGS, STATUS_CLS, deltaCls, fmt, metricDef, range, status, val } from '@/lib/inbody'
 import { dateBR } from '@/lib/format'
 import { CompareTable, MetricChart } from '@/components/admin/inbody-views'
+import { ImprimirEvolucao } from '@/components/print/botoes'
 
 const sorted = (rows: Assessment[]) => [...rows].sort((a, b) => a.assessment_date.localeCompare(b.assessment_date))
 const CARDS = ['weight', 'muscle_mass', 'fat_mass', 'body_fat_pct']
@@ -89,14 +90,16 @@ function FaixaNormal({ A, B }: { A: Assessment; B: Assessment }) {
  *  visceral) são invertidas: quanto mais para fora, melhor, em todos os eixos. */
 const RADAR_KEYS = ['muscle_mass', 'body_fat_pct', 'fat_mass', 'visceral', 'bmi', 'protein', 'bmr', 'whr']
 const RADAR_SHORT: Record<string, string> = { muscle_mass: 'Músculo', body_fat_pct: '% gordura', fat_mass: 'Gordura', visceral: 'Visceral', bmi: 'IMC', protein: 'Proteína', bmr: 'Metabolismo', whr: 'Cintura-quadril' }
-function RadarPerfil({ A, B }: { A: Assessment; B: Assessment }) {
+export type RadarPonto = { k: string; nome: string; unit: string; dec: number | undefined; a: number | null; b: number | null; antes: number | null; depois: number | null; min: number; max: number }
+/** Pontos do radar (escala 0-100, faixa normal entre 25 e 75; medidas em que menos é melhor são invertidas) */
+export function radarData(A: Assessment, B: Assessment): RadarPonto[] {
   const score = (v: number | null, r: [number, number], good: 'up' | 'down') => {
     if (v == null) return null
     const p = (v - r[0]) / ((r[1] - r[0]) || 1)
     const s = good === 'up' ? p : 1 - p
     return Math.max(0, Math.min(100, Math.round(25 + s * 50)))
   }
-  const data = RADAR_KEYS.map((k) => {
+  return RADAR_KEYS.map((k): RadarPonto | null => {
     const m = metricDef(k)
     const r = range(A, k) ?? range(B, k)
     if (!m.good || !r || r[0] == null || r[1] == null) return null
@@ -104,7 +107,10 @@ function RadarPerfil({ A, B }: { A: Assessment; B: Assessment }) {
     if (a == null && b == null) return null
     const rr = r as [number, number]
     return { k, nome: RADAR_SHORT[k], unit: m.unit, dec: m.dec, a, b, antes: score(b, rr, m.good), depois: score(a, rr, m.good), min: 25, max: 75 }
-  }).filter((x): x is NonNullable<typeof x> => x != null)
+  }).filter((x): x is RadarPonto => x != null)
+}
+function RadarPerfil({ A, B }: { A: Assessment; B: Assessment }) {
+  const data = radarData(A, B)
   if (data.length < 4) return null
   return (
     <Card>
@@ -161,7 +167,7 @@ function Segmentos({ A, B }: { A: Assessment; B: Assessment }) {
 
 /** Aba "Evolução e comparação": cartões antes→depois, faixa normal, regiões do corpo e tabela.
  *  O gráfico de linha só aparece com 3 ou mais avaliações. */
-export function EvolucaoCompleta({ rows }: { rows: Assessment[] }) {
+export function EvolucaoCompleta({ rows, studentName, gender }: { rows: Assessment[]; studentName?: string | null; gender?: string | null }) {
   const asc = sorted(rows)
   const [ai, setAi] = useState(asc.length - 1)
   const [bi, setBi] = useState(Math.max(0, asc.length - 2))
@@ -172,6 +178,7 @@ export function EvolucaoCompleta({ rows }: { rows: Assessment[] }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-semibold mr-auto text-lg">Antes e depois</h2>
+        <ImprimirEvolucao rows={rows} A={A} B={B} aluno={studentName ?? ''} gender={gender} />
         <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Antes <select value={bi} onChange={(e) => setBi(Number(e.target.value))} className={inputCls + ' !py-1.5 !w-auto'}>{opt}</select></label>
         <label className="text-sm text-[var(--gray-text)] flex items-center gap-2">Depois <select value={ai} onChange={(e) => setAi(Number(e.target.value))} className={inputCls + ' !py-1.5 !w-auto'}>{opt}</select></label>
       </div>

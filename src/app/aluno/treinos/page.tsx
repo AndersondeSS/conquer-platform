@@ -10,6 +10,7 @@ import { useStudent } from '@/lib/use-student'
 import { dateBR, todayISO } from '@/lib/format'
 import { currentWeek, toNum, weekTarget, type ProgType } from '@/lib/workout'
 import { VideoModal, type VideoInfo } from '@/components/shared/video-player'
+import { ImprimirTreino } from '@/components/print/botoes'
 
 type Plan = { id: string; name: string; split_type: string; start_date: string | null; end_date: string | null; weeks: number; progression_type: ProgType; progression_step: number }
 type WE = { id: string; exercise_id: string; day_label: string; order_index: number; sets: number | null; reps: string | null; rest_seconds: number | null; load_kg: number | null; notes: string | null; superset_group: string | null; exercises: { name: string; muscle_group: string; video_url: string | null; video_path: string | null; instructions: string | null } | null }
@@ -169,6 +170,7 @@ export default function MeusTreinos() {
             <div className="h-2 rounded-full bg-[var(--gray-dark)] mt-3 overflow-hidden"><div className="h-full bg-[var(--gold)]" style={{ width: `${Math.round((week / plan.weeks) * 100)}%` }} /></div>
           </Card>
         )}
+        {!run && <div className="flex justify-end mb-2"><ImprimirTreino plan={{ ...plan, notes: null }} items={items} aluno={me.full_name ?? ''} week={week} dia={day} /></div>}
         <div className="flex gap-2 mb-2 flex-wrap">{days.map((d) => <button key={d} disabled={!!run} onClick={() => setDay(d)} className={`px-5 py-2 rounded-lg text-sm font-semibold border disabled:opacity-60 ${day === d ? 'bg-[var(--gold)] text-black border-[var(--gold)]' : 'border-[var(--gray-dark)] text-[var(--gray-text)]'}`}>Treino {d}</button>)}</div>
         <p className="text-xs text-[var(--gold)] mb-4">{stats[day] ? `Executado ${stats[day].n} ${stats[day].n === 1 ? 'vez' : 'vezes'}, última execução em ${dateBR(stats[day].last)}` : 'Ainda não executado'}</p>
 

@@ -120,9 +120,9 @@ export default function AvaliacoesPage() {
           {([['ficha', 'Ficha da avaliação'], ['evolucao', 'Evolução e comparação'], ['historico', 'Histórico']] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? 'bg-[var(--gold)] text-black' : 'text-[var(--gray-text)] hover:text-white'}`}>{l}</button>))}
         </div>
-        {tab === 'ficha' && <FichaAvaliacao rows={rows} gender={students.find((x) => x.id === sel)?.gender}
+        {tab === 'ficha' && <FichaAvaliacao rows={rows} gender={students.find((x) => x.id === sel)?.gender} studentName={students.find((x) => x.id === sel)?.full_name}
           onSaveSex={async (sx) => { const g = sx === 'female' ? 'Feminino' : 'Masculino'; const { error } = await supabase.from('students').update({ gender: g }).eq('id', sel); if (error) alert('Não foi possível salvar: ' + error.message); else setStudents((l) => l.map((x) => x.id === sel ? { ...x, gender: g } : x)) }} />}
-        {tab === 'evolucao' && <EvolucaoCompleta key={rows.length + sel} rows={rows} />}
+        {tab === 'evolucao' && <EvolucaoCompleta key={rows.length + sel} rows={rows} studentName={students.find((x) => x.id === sel)?.full_name} gender={students.find((x) => x.id === sel)?.gender} />}
         {tab === 'historico' && <Card className="!p-0 overflow-hidden">
           {rows.length === 0 ? <Empty>Nenhuma avaliação deste aluno.</Empty> : (
             <div className="overflow-x-auto"><table className="w-full text-sm">

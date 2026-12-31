@@ -89,3 +89,15 @@ input:focus, textarea:focus, select:focus {
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) { .animate-\[marquee_32s_linear_infinite\], .animate-\[floaty_6s_ease-in-out_infinite\], .animate-\[floaty_7s_ease-in-out_infinite_1s\] { animation: none !important; } }
+
+/* ===== Impressão A4 (fichas): imprime só a camada #print-root ===== */
+@media print {
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body > *:not(#print-root) { display: none !important; }
+  #print-root { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }
+  #print-root, #print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-hide { display: none !important; }
+  .print-zoom { zoom: 1 !important; display: block !important; padding: 0 !important; }
+  .folha { box-shadow: none !important; margin: 0 !important; break-after: page; page-break-after: always; }
+  .folha:last-child { break-after: auto; page-break-after: auto; }
+}

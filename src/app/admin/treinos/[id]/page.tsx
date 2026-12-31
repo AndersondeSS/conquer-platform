@@ -9,7 +9,9 @@ import { Modal } from '@/components/ui/modal'
 import { Field, Notice, Empty, inputCls } from '@/components/ui/form'
 import { AplicarModelo } from '@/components/admin/aplicar-modelo'
 import { useSession } from '@/lib/use-session'
-import { clonePlan, toNum, type ProgType } from '@/lib/workout'
+import { clonePlan, currentWeek, toNum, type ProgType } from '@/lib/workout'
+import { todayISO } from '@/lib/format'
+import { ImprimirTreino } from '@/components/print/botoes'
 
 type Plan = { id: string; name: string; split_type: string; status: string; notes: string | null; start_date: string | null; weeks: number; progression_type: ProgType; progression_step: number | string; is_template: boolean; students: { full_name: string | null } | null }
 type WE = { id: string; day_label: string; order_index: number; sets: number | null; reps: string | null; rest_seconds: number | null; load_kg: number | null; rpe: number | null; notes: string | null; superset_group: string | null; exercises: { name: string; muscle_group: string } | null }
@@ -138,6 +140,7 @@ export default function TreinoBuilder({ params }: { params: Promise<{ id: string
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div><h1 className="text-2xl font-bold font-[family-name:var(--font-heading)]">{plan.name}</h1><p className="text-sm text-[var(--gray-text)]">{plan.is_template ? 'Modelo de treino' : plan.students?.full_name} · Divisão {plan.split_type}</p></div>
         <div className="flex flex-wrap gap-2 items-center">
+          <ImprimirTreino plan={plan} items={items} aluno={plan.is_template ? '' : (plan.students?.full_name ?? '')} week={currentWeek(plan.start_date, plan.weeks ?? 1, todayISO())} dia={day} />
           {plan.is_template
             ? <Button type="button" onClick={() => setApplyOpen(true)}><Users className="w-4 h-4" /> Aplicar a alunos</Button>
             : <>
