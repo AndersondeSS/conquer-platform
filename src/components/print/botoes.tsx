@@ -19,10 +19,10 @@ export function ImprimirAvaliacao({ a, prev, aluno, gender }: { a: Assessment; p
 }
 
 /** Botão "Imprimir evolução" (duas folhas A4: resumo com gráficos e tabela completa) */
-export function ImprimirEvolucao({ rows, A, B, aluno, gender }: { rows: Assessment[]; A: Assessment; B: Assessment; aluno: string; gender?: string | null }) {
+export function ImprimirEvolucao({ rows, A, B, aluno, gender }: { rows: Assessment[]; A: Assessment; B: Assessment | null; aluno: string; gender?: string | null }) {
   const [open, setOpen] = useState(false)
   return (<>
-    <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}><Printer className="h-4 w-4" /> Imprimir evolução</Button>
+    <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}><Printer className="h-4 w-4" /> {B ? 'Imprimir evolução' : 'Imprimir evolução inicial'}</Button>
     <Impressao open={open} onClose={() => setOpen(false)} titulo={`Evolução e comparação · ${aluno || 'aluno'}`}><FolhasEvolucao rows={rows} A={A} B={B} aluno={aluno} gender={gender} /></Impressao>
   </>)
 }

@@ -171,7 +171,10 @@ export function EvolucaoCompleta({ rows, studentName, gender }: { rows: Assessme
   const asc = sorted(rows)
   const [ai, setAi] = useState(asc.length - 1)
   const [bi, setBi] = useState(Math.max(0, asc.length - 2))
-  if (asc.length < 2) return <><MetricChart rows={rows} /><CompareTable rows={rows} /></>
+  if (asc.length < 2) return <>
+    {asc.length === 1 && <div className="flex justify-end mb-4"><ImprimirEvolucao rows={rows} A={asc[0]} B={null} aluno={studentName ?? ''} gender={gender} /></div>}
+    <MetricChart rows={rows} /><CompareTable rows={rows} />
+  </>
   const A = asc[Math.min(ai, asc.length - 1)], B = asc[Math.min(bi, asc.length - 1)]
   const opt = asc.map((r, i) => <option key={r.id} value={i}>{dateBR(r.assessment_date)}</option>)
   return (
