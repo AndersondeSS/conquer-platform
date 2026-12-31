@@ -188,15 +188,15 @@ function FolhasEvolucaoInicial({ A, aluno, gender }: { A: Assessment; aluno: str
   const vazio = <div className="mx-auto h-[4mm] w-[19mm] border-b border-neutral-400" />
   return (
     <>
-      <Folha titulo="Evolução · avaliação inicial" subtitulo={`Ponto de partida em ${dateBR(A.assessment_date)}`} pagina={1} total={2}>
+      <Folha titulo="Evolução · avaliação única" subtitulo={`Avaliação de ${dateBR(A.assessment_date)}`} pagina={1} total={2}>
         <div className="grid grid-cols-4 gap-3 rounded-md bg-neutral-100 p-2.5">
           <Campo label="Aluno" className="col-span-2">{aluno || '—'}</Campo>
-          <Campo label="Avaliação inicial">{dateBR(A.assessment_date)}</Campo>
+          <Campo label="Avaliação">{dateBR(A.assessment_date)}</Campo>
           <Campo label="Próxima reavaliação">____ / ____ / ________</Campo>
           <Campo label="Avaliador" className="col-span-2">Jorge Hudson dos Santos</Campo>
           <Campo label="Objetivo" className="col-span-2">______________________________</Campo>
         </div>
-        <Secao extra="a meta é combinada com o professor">Onde você está hoje</Secao>
+        <Secao extra="a meta é combinada com o professor">Resultado desta avaliação</Secao>
         <div className="grid grid-cols-4 gap-2">
           {CARDS.map(metricDef).map((m) => (
             <div key={m.key} className="rounded-md border border-neutral-300 p-2 text-center">
@@ -212,7 +212,7 @@ function FolhasEvolucaoInicial({ A, aluno, gender }: { A: Assessment; aluno: str
               <div>
                 <div className="h-[66mm]"><RadarSvg data={radar} /></div>
                 <p className="flex items-center justify-center gap-3 text-[8.5px] text-neutral-600">
-                  <span><i className="mr-1 inline-block h-2 w-3 align-middle" style={{ background: OURO }} />Hoje</span>
+                  <span><i className="mr-1 inline-block h-2 w-3 align-middle" style={{ background: OURO }} />Avaliação</span>
                   <span><i className="mr-1 inline-block h-0 w-3 align-middle" style={{ borderTop: '1.5px dashed #4ade80' }} />Faixa normal</span>
                 </p>
                 <p className="text-center text-[8px] text-neutral-400">Mais para fora = melhor</p>
@@ -224,7 +224,7 @@ function FolhasEvolucaoInicial({ A, aluno, gender }: { A: Assessment; aluno: str
                   <FaixaMini v={a} r={r} />
                   <span className="text-right text-[9.5px] font-bold">{fmt(a, m.dec)}</span>
                 </li>))}
-              <li className="pt-1 text-[8px] text-neutral-400">● hoje (cor = situação) · faixa verde = normal do laudo</li>
+              <li className="pt-1 text-[8px] text-neutral-400">● valor (cor = situação) · faixa verde = normal do laudo</li>
             </ul>
           </div>
         </>)}
@@ -240,7 +240,7 @@ function FolhasEvolucaoInicial({ A, aluno, gender }: { A: Assessment; aluno: str
       <Folha titulo="Evolução · acompanhamento" subtitulo={`${aluno || 'Aluno'} · anote as próximas avaliações`} pagina={2} total={2}>
         <Secao extra="preencha a cada reavaliação">Acompanhamento medida a medida</Secao>
         <table className="w-full text-[9.5px]">
-          <thead><tr className="text-[8.5px] uppercase tracking-wider text-neutral-500"><th className="pb-1 text-left font-semibold">Medida</th><th className="pb-1 text-center font-semibold">{dateBR(A.assessment_date)}<br /><span className="font-normal normal-case">inicial</span></th><th className="pb-1 text-center font-semibold">Reavaliação 1<br /><span className="font-normal normal-case">__/__/____</span></th><th className="pb-1 text-center font-semibold">Reavaliação 2<br /><span className="font-normal normal-case">__/__/____</span></th><th className="pb-1 text-center font-semibold">Meta</th></tr></thead>
+          <thead><tr className="text-[8.5px] uppercase tracking-wider text-neutral-500"><th className="pb-1 text-left font-semibold">Medida</th><th className="pb-1 text-center font-semibold">{dateBR(A.assessment_date)}<br /><span className="font-normal normal-case">avaliação</span></th><th className="pb-1 text-center font-semibold">Reavaliação 1<br /><span className="font-normal normal-case">__/__/____</span></th><th className="pb-1 text-center font-semibold">Reavaliação 2<br /><span className="font-normal normal-case">__/__/____</span></th><th className="pb-1 text-center font-semibold">Meta</th></tr></thead>
           <tbody>
             {linhas.map((m) => (
               <tr key={m.key} className="border-t border-neutral-200" style={{ height: '6.3mm' }}><td>{m.label} <span className="text-neutral-400">{m.unit}</span></td><td className="text-center font-bold">{fmt(val(A, m.key), m.dec)}</td><td>{vazio}</td><td>{vazio}</td><td>{vazio}</td></tr>))}
