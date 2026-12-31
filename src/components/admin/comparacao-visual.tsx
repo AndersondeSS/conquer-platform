@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card } from '@/components/ui/card'
 import { inputCls } from '@/components/ui/form'
 import { Assessment, METRICS, SEGS, STATUS_CLS, deltaCls, fmt, metricDef, range, status, val } from '@/lib/inbody'
@@ -83,6 +83,60 @@ function FaixaNormal({ A, B }: { A: Assessment; B: Assessment }) {
   )
 }
 
+
+/** Radar do perfil corporal. Cada eixo é uma medida com faixa normal no laudo; a escala vai de 0 a 100
+ *  com a faixa normal entre 25 e 75 (anel verde). Medidas em que menos é melhor (gordura, IMC, cintura-quadril,
+ *  visceral) são invertidas: quanto mais para fora, melhor, em todos os eixos. */
+const RADAR_KEYS = ['muscle_mass', 'body_fat_pct', 'fat_mass', 'visceral', 'bmi', 'protein', 'bmr', 'whr']
+const RADAR_SHORT: Record<string, string> = { muscle_mass: 'Músculo', body_fat_pct: '% gordura', fat_mass: 'Gordura', visceral: 'Visceral', bmi: 'IMC', protein: 'Proteína', bmr: 'Metabolismo', whr: 'Cintura-quadril' }
+function RadarPerfil({ A, B }: { A: Assessment; B: Assessment }) {
+  const score = (v: number | null, r: [number, number], good: 'up' | 'down') => {
+    if (v == null) return null
+    const p = (v - r[0]) / ((r[1] - r[0]) || 1)
+    const s = good === 'up' ? p : 1 - p
+    return Math.max(0, Math.min(100, Math.round(25 + s * 50)))
+  }
+  const data = RADAR_KEYS.map((k) => {
+    const m = metricDef(k)
+    const r = range(A, k) ?? range(B, k)
+    if (!m.good || !r || r[0] == null || r[1] == null) return null
+    const a = val(A, k), b = val(B, k)
+    if (a == null && b == null) return null
+    const rr = r as [number, number]
+    return { k, nome: RADAR_SHORT[k], unit: m.unit, dec: m.dec, a, b, antes: score(b, rr, m.good), depois: score(a, rr, m.good), min: 25, max: 75 }
+  }).filter((x): x is NonNullable<typeof x> => x != null)
+  if (data.length < 4) return null
+  return (
+    <Card>
+      <h2 className="font-semibold">Perfil corporal: antes e depois</h2>
+      <p className="text-xs text-[var(--gray-text)] mb-2">Quanto mais para fora, melhor. O anel verde é a faixa normal do laudo. Passe o dedo ou o mouse para ver os valores.</p>
+      <div className="h-80 w-full"><ResponsiveContainer>
+        <RadarChart data={data} outerRadius="62%" margin={{ top: 8, right: 36, bottom: 8, left: 36 }}>
+          <PolarGrid stroke="#2e2e2e" />
+          <PolarAngleAxis dataKey="nome" tick={{ fill: '#B8B8B8', fontSize: 11 }} />
+          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+          <Radar name="Faixa normal (mínimo)" dataKey="min" stroke="#22c55e" strokeOpacity={0.5} strokeDasharray="4 3" fill="#22c55e" fillOpacity={0.08} isAnimationActive={false} legendType="none" />
+          <Radar name="Faixa normal (máximo)" dataKey="max" stroke="#22c55e" strokeOpacity={0.5} strokeDasharray="4 3" fill="none" isAnimationActive={false} legendType="none" />
+          <Radar name="Antes" dataKey="antes" stroke="#9ca3af" fill="#6b7280" fillOpacity={0.25} strokeWidth={2} />
+          <Radar name="Depois" dataKey="depois" stroke="#C6A45C" fill="#C6A45C" fillOpacity={0.35} strokeWidth={2} />
+          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Tooltip content={({ active, payload }) => {
+            const d = active ? (payload?.[0]?.payload as (typeof data)[number] | undefined) : undefined
+            if (!d) return null
+            return (
+              <div className="rounded-lg border border-[var(--gray-dark)] bg-[var(--graphite)] px-3 py-2 text-xs">
+                <p className="font-semibold mb-1">{metricDef(d.k).label}</p>
+                <p className="text-[var(--gray-text)]">Antes: <b className="text-white">{fmt(d.b, d.dec)} {d.unit}</b></p>
+                <p className="text-[var(--gray-text)]">Depois: <b className="text-[var(--gold)]">{fmt(d.a, d.dec)} {d.unit}</b></p>
+              </div>
+            )
+          }} />
+        </RadarChart>
+      </ResponsiveContainer></div>
+    </Card>
+  )
+}
+
 /** Massa magra e gordura por região: barra do antes ao lado da barra do depois */
 function Segmentos({ A, B }: { A: Assessment; B: Assessment }) {
   const dados = (k: 'seg_lean' | 'seg_fat') => SEGS.map(([s]) => ({ nome: SHORT[s], antes: B.inbody?.[k]?.[s]?.kg ?? null, depois: A.inbody?.[k]?.[s]?.kg ?? null }))
@@ -123,6 +177,7 @@ export function EvolucaoCompleta({ rows }: { rows: Assessment[] }) {
       </div>
       <Cartoes A={A} B={B} />
       <FaixaNormal A={A} B={B} />
+      <RadarPerfil A={A} B={B} />
       <Segmentos A={A} B={B} />
       {asc.length >= 3 ? <MetricChart rows={rows} /> : <p className="text-xs text-[var(--gray-text)]">O gráfico de linha da evolução aparece a partir da 3ª avaliação.</p>}
       <CompareTable rows={rows} fixed={{ before: B, after: A }} />
